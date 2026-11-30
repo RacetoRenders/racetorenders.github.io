@@ -119,6 +119,8 @@ nav.top .btn{padding:.7em 1em;color:var(--accent-ink)}
 
 /* why */
 .why-head{display:grid;gap:16px;max-width:760px;margin-bottom:44px}
+.why-head .two-line{max-width:none}.two-line span{display:block}
+.why-head:has(.two-line){max-width:1000px}.why-head .lede{max-width:760px}
 .why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
 .why>div{display:grid;gap:10px;align-content:start;min-width:0}
 .why .k{font:500 .75rem/1 var(--f-mono);color:var(--accent-text);letter-spacing:.1em;text-transform:uppercase}
@@ -270,7 +272,7 @@ dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#
     <div class="wrap">
       <div class="why-head">
         <p class="eyebrow">Why it helps you sell</p>
-        <h2>Most clients can't read a floor plan. Everyone can read a room.</h2>
+        <h2 class="two-line"><span>Most clients can't read a floor plan.</span> <span>Everyone can read a room.</span></h2>
         <p class="lede">A 2D drawing asks your client to imagine the result. A walkthrough shows them, at their kitchen table, with their spouse, before they sign.</p>
       </div>
       <div class="why">
