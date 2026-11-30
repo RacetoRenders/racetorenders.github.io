@@ -45,4 +45,9 @@ for p in sorted(seen):
 for lic in ('three/LICENSE', '@sparkjsdev/spark/LICENSE'):
     if (NM / lic).exists():
         d = OUT / ('spark/LICENSE' if 'spark' in lic else 'three/LICENSE'); d.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(NM / lic, d)
+hands = NM / '@webxr-input-profiles/assets/dist/profiles/generic-hand'   # npm i @webxr-input-profiles/assets@1.0
+if hands.exists():
+    (OUT / 'hands').mkdir(parents=True, exist_ok=True)
+    for f in ('left.glb', 'right.glb'): shutil.copy2(hands / f, OUT / 'hands' / f)
+else: print('WARNING: @webxr-input-profiles/assets not installed; the hand meshes will not work offline')
 print(len(seen), 'files ->', OUT)
