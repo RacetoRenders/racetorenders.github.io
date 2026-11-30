@@ -1,0 +1,32 @@
+{
+ "encoding": "log2",
+ "groups": {
+  "LM_Base": {
+   "file": "LM_Base.webp",
+   "logMax": 4.56012
+  },
+  "LM_Detail": {
+   "file": "LM_Detail.webp",
+   "logMax": 3.64574
+  },
+  "LM_Floor": {
+   "file": "LM_Floor.webp",
+   "logMax": 2.3034
+  },
+  "LM_Room": {
+   "file": "LM_Room.webp",
+   "logMax": 4.75127
+  },
+  "LM_Stone": {
+   "file": "LM_Stone.webp",
+   "logMax": 4.38684
+  },
+  "LM_White": {
+   "file": "LM_White.webp",
+   "logMax": 3.93276
+  }
+ },
+ "ao": {
+  "AO_Interior": "AO_Interior.webp"
+ }
+}

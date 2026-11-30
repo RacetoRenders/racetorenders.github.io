@@ -1,0 +1,1017 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kitchen Walkthrough</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: full-screen 3D stage; one slim bar on top, cards that drop from its right end, an intro over the left side on arrival, two thumb pads on phones */
+:root{
+  --charcoal:#1d2023; --panel:rgba(24,26,29,.86); --line:rgba(236,230,218,.16);
+  --offwhite:#ece6da; --muted:#b4ada0; --brass:#c9a56a; --brass-ink:#1d1a14;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--charcoal);color:var(--offwhite);font-family:var(--body);overflow:hidden;touch-action:none}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;outline:none}
+#stage,#stage canvas,#joy,#lookPad{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{overscroll-behavior:none}
+.bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+  padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:linear-gradient(var(--panel),rgba(24,26,29,.55));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+h1{font-family:var(--display);font-weight:600;font-size:1.05rem;margin:0;letter-spacing:.01em;white-space:nowrap}
+h1 small{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.8rem;margin-left:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:rgba(0,0,0,.25)}
+button{font:500 .85rem/1 var(--body);color:var(--offwhite);background:transparent;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+button:hover{background:rgba(236,230,218,.08)}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--brass);color:var(--brass-ink)}
+.spacer{flex:1}
+.outline,#vrSlot button{border:1px solid var(--line);background:rgba(0,0,0,.25);padding:9px 14px}
+.outline[aria-expanded="true"]{border-color:var(--brass);color:var(--brass)}
+#vrSlot{display:flex;align-items:center}
+#vrSlot button{border-color:var(--brass);color:var(--brass);font-weight:600}
+#vrSlot button:disabled{border-color:var(--line);color:var(--muted);cursor:default}
+.solid{background:var(--brass);color:var(--brass-ink);font-weight:600;font-size:1rem;padding:13px 26px}
+.solid:hover{background:#d8b67d}
+.card{position:fixed;z-index:6;right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 66px);
+  width:min(340px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100% - 90px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;
+  font-size:.86rem;line-height:1.5;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:pan-y}
+#finishes{width:min(300px,calc(100vw - 32px))}
+.swatches{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.swatches:last-child{margin-bottom:0}
+.swatches button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:.82rem;text-align:left}
+.swatches i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.45);flex:none}
+.row{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}
+#intro{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;pointer-events:none;
+  background:linear-gradient(90deg,rgba(20,21,23,.86) 0,rgba(20,21,23,.62) 34%,rgba(20,21,23,0) 68%);transition:opacity .5s}
+#intro.gone{opacity:0}
+#intro .inner{pointer-events:auto;max-width:430px;padding-block:24px calc(env(safe-area-inset-bottom,0px) + 40px);
+  padding-left:max(40px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#intro h2{font-family:var(--display);font-weight:600;font-size:clamp(2.2rem,5.2vw,3.4rem);line-height:1.02;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+#intro .lede{font-size:1.02rem;line-height:1.5;margin:0 0 22px}
+.how{display:grid;gap:10px;margin-bottom:24px;font-size:.86rem;line-height:1.5;color:#d6cfc1}
+.how div{display:grid;grid-template-columns:78px 1fr;gap:10px}
+.how b{font-family:var(--display);font-weight:600;color:var(--muted)}
+.how .here b{color:var(--brass)} .how .here{color:var(--offwhite)}
+.go{display:flex;align-items:center;gap:14px;flex-wrap:wrap} #introLoad{color:var(--muted);font-size:.86rem}
+body.intro .bar{visibility:hidden} body.intro #joy,body.intro #lookPad,body.intro #motionBtn,body.intro #status{visibility:hidden}
+@media (max-width:700px){#intro{background:linear-gradient(0deg,rgba(20,21,23,.94) 0,rgba(20,21,23,.8) 52%,rgba(20,21,23,0) 88%)}
+  #intro .inner{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
+  .how{font-size:.8rem;gap:8px} .how div{grid-template-columns:66px 1fr}}
+.card h2{font-family:var(--display);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);margin:0 0 4px;font-weight:600}
+.card p{margin:0 0 6px;color:var(--offwhite)}
+.card p.note{color:var(--muted);margin:0}
+.card .close{position:absolute;top:4px;right:4px;padding:6px 9px;color:var(--muted)}
+kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 5px;color:var(--offwhite)}
+#status{position:fixed;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none;font-family:var(--display);color:var(--muted);font-size:1rem;text-align:center;padding:0 24px}
+#clearance{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+  max-width:min(560px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 16px;
+  font-size:.82rem;text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#clearance b{color:var(--brass)}
+@media (pointer:coarse){#clearance{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}}
+#joy{position:fixed;z-index:4;right:max(24px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
+  width:116px;height:116px;border-radius:50%;border:1px solid var(--line);background:rgba(24,26,29,.5);touch-action:none}
+#lookPad{position:fixed;z-index:4;left:max(24px,calc(env(safe-area-inset-left,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
+  width:116px;height:116px;border-radius:50%;border:1px dashed var(--line);background:rgba(24,26,29,.35);touch-action:none}
+#lookPad i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid var(--offwhite);opacity:.8}
+#lookPad span,#joy span{position:absolute;left:50%;transform:translateX(-50%);top:-28px;padding:4px 10px;border-radius:999px;background:rgba(24,26,29,.72);font-size:.75rem;line-height:1;color:var(--offwhite)}
+#motionBtn{position:fixed;z-index:4;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 184px);background:var(--panel);border:1px solid var(--line)}
+
+#joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--brass);opacity:.9}
+.only-touch{display:none}
+@media (pointer:coarse){.only-touch{display:block}.only-fine{display:none}}
+@media (max-width:700px){.bar{gap:8px}.bar h1{flex:1 0 100%}.bar .seg button,.bar .outline,#vrSlot button{padding:8px 10px;font-size:.78rem}.spacer{display:none}.card{top:calc(env(safe-area-inset-top,0px) + 138px);max-height:calc(100% - 150px)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="stage" aria-label="3D view of the kitchen"></div>
+<div id="status">Loading the kitchen…</div>
+
+<div class="bar">
+  <h1>European Kitchen</h1>
+  <div class="seg" role="group" aria-label="View mode">
+    <button id="modeWalk" aria-pressed="true">Walk around</button>
+    <button id="modeSplat" aria-pressed="false">3D splat</button>
+    <button id="modePano" aria-pressed="false">360° views</button>
+  </div>
+  <div class="seg" id="panoBtns" role="group" aria-label="360 viewpoint" hidden>
+    <button data-pano="0" aria-pressed="true">Dining side</button>
+    <button data-pano="1" aria-pressed="false">In the aisle</button>
+    <button data-pano="2" aria-pressed="false">At the range</button>
+  </div>
+  <div class="spacer"></div>
+  <button id="finBtn" class="outline" aria-expanded="false" aria-controls="finishes">Colours &amp; sink</button>
+  <button id="helpBtn" class="outline" aria-expanded="false" aria-controls="help">Help</button>
+  <div id="vrSlot"></div>
+</div>
+
+<div class="card" id="finishes" hidden>
+  <h2>Cabinet colour</h2>
+  <div class="swatches" id="schemeBtns" role="group" aria-label="Cabinet colour">
+    <button data-scheme="B" aria-pressed="true"><i style="background:#bdb3a2"></i>Sand</button>
+    <button data-scheme="charcoal" aria-pressed="false"><i style="background:#2e3033"></i>Charcoal</button>
+    <button data-scheme="C" aria-pressed="false"><i style="background:#9eab9b"></i>Sage</button>
+    <button data-scheme="A" aria-pressed="false"><i style="background:#c9a77c"></i>Oak &amp; white</button>
+    <button data-scheme="E_warm" aria-pressed="false"><i style="background:#eeeae2"></i>White, warm</button>
+    <button data-scheme="E_cool" aria-pressed="false"><i style="background:#f3f4f2"></i>White, cool</button>
+  </div>
+  <h2>Sink</h2>
+  <div class="swatches" id="sinkBtns" role="group" aria-label="Sink">
+    <button data-sink="undermount" aria-pressed="true">Undermount</button>
+    <button data-sink="farmhouse" aria-pressed="false">Farmhouse</button>
+  </div>
+</div>
+
+<div class="card" id="help" hidden>
+  <button class="close" id="helpClose" aria-label="Hide help">✕</button>
+  <h2 id="helpTitle">Walk around</h2>
+  <div id="helpWalk">
+    <p>Drag a drawer, door, the fridge, the dishwasher or the oven to open it, or tap it to open and close it fully. The corner cabinet is a lazy susan: drag its door sideways, or tap to turn it a quarter.</p>
+    <p>Anything that would hit something else stops where it touches, and a line at the bottom says what it hit and how far it opened.</p>
+  </div>
+  <p id="helpSplat" hidden>A Gaussian splat trained from 258 photo-quality renders. You can walk through it the same way; doors, colours and the sink stay fixed. On phones it loads a lighter version.</p>
+  <p id="helpPano" hidden>Drag to look around. Pinch or scroll to zoom. These are full renders from 1.6 m eye height.</p>
+  <div class="row"><span>Graphics</span>
+    <div class="seg" id="qualityBtns" role="group" aria-label="Graphics quality"><button data-q="high" aria-pressed="true">High</button><button data-q="low" aria-pressed="false">Low</button></div></div>
+  <p class="note" id="vrStatus"></p>
+  <p class="note">Still assumed: the peninsula length (to 132″ from the back wall), the dining room depth and far wall, the ceiling at 90″, the soffit underside at 78″, and the window position. Sizes will shift once these are measured.</p>
+</div>
+
+<section id="intro" aria-label="Introduction">
+  <div class="inner">
+    <h2>European Kitchen</h2>
+    <p class="lede">A full-size kitchen you can walk through before it is built. Open the drawers, change the finishes, and step inside in VR.</p>
+    <div class="how">
+      <div data-dev="desktop"><b>Computer</b><span>Drag to look. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys to walk. Drag a front to open it.</span></div>
+      <div data-dev="phone"><b>Phone</b><span>Drag to look. Right pad to walk. Tap a drawer or door to open it.</span></div>
+      <div data-dev="vr"><b>Quest 3</b><span>Open this page in the Quest Browser and choose Enter VR. Put the controllers down: pinch or grip a handle to pull it, pinch at the floor to move, touch the panel to change finishes.</span></div>
+    </div>
+    <div class="go"><button id="introGo" class="solid">Walk in</button><span id="introLoad">Loading the kitchen…</span></div>
+  </div>
+</section>
+<div id="joy" class="only-touch" aria-hidden="true"><span>walk</span><i></i></div>
+<div id="lookPad" class="only-touch" aria-hidden="true"><span>look</span><i></i></div>
+<button id="motionBtn" class="only-touch" aria-pressed="false">Use phone motion</button>
+<div id="clearance" role="status" hidden></div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+  "@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { initXR, vrButton } from './xr.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { OBB } from 'three/addons/math/OBB.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const $ = s => document.querySelector(s);
+const statusEl = $('#status');
+const stage = $('#stage');
+
+// ---------- renderer ----------
+const coarse = matchMedia('(pointer:coarse)').matches;
+let quality = coarse ? 'low' : 'high';
+try { const q = localStorage.getItem('kitchenQuality'); if (q === 'high' || q === 'low') quality = q; } catch (e) {}
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+// AgX is the same view transform Blender used for the Cycles renders, so the baked light reads the same here.
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 0.74;
+renderer.xr.enabled = true;
+stage.appendChild(renderer.domElement);
+
+// ---------- walk scene ----------
+// Blender (x, y, z-up) becomes three.js (x, z, -y). Back wall is at z = 0, the open end at z = -3.35.
+// All lighting is baked in Cycles (global illumination, soft shadows, occlusion, the LED glow) into lightmaps;
+// the environment map below only adds reflections on brass, steel, glass and stone.
+const walk = new THREE.Scene();
+walk.background = new THREE.Color(0x1d1f22);
+const pmrem = new THREE.PMREMGenerator(renderer);
+new THREE.TextureLoader().load('pano/v10_pano_02_aisle.jpg', t => {
+  t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  walk.environment = pmrem.fromEquirectangular(t).texture; t.dispose();
+});
+
+// post-processing for High quality: 4x MSAA, soft bloom on the light strips, then tone mapping
+const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.35, 6.0);
+function applyQuality() {
+  renderer.setPixelRatio(quality === 'high' ? Math.min(devicePixelRatio, 2) : Math.min(devicePixelRatio, 1.25));
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+  document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === quality)));
+  try { localStorage.setItem('kitchenQuality', quality); } catch (e) {}
+}
+document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { quality = b.dataset.q; applyQuality(); if (mode === 'splat') showSplat(true); if (quality === 'high') loadContents(); });
+
+// the garden outside the window: the same HDRI view the stills use, on a big card well beyond the glass
+const GARDEN_TURN = Math.PI;
+new THREE.TextureLoader().load('window_view.jpg', t => {
+  t.colorSpace = THREE.SRGBColorSpace;
+  // half a cylinder centred on the window, 180 deg wide and 80 deg tall, seen from inside
+  const R = 8, H = 2 * R * Math.tan(40 * Math.PI / 180), geo = new THREE.CylinderGeometry(R, R, H, 64, 1, true, 0, Math.PI); geo.scale(-1, 1, 1);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(3, 3, 3), side: THREE.DoubleSide }));
+  m.position.set(116 * 0.0254, 1.47, -41 * 0.0254); m.rotation.y = GARDEN_TURN; m.name = 'Garden view'; walk.add(m);
+});
+
+const rig = new THREE.Group();            // moved around the room; the camera sits inside it
+walk.add(rig);
+const camera = new THREE.PerspectiveCamera(innerWidth > innerHeight ? 66 : 84, innerWidth / innerHeight, 0.03, 60);
+rig.add(camera);
+composer.addPass(new RenderPass(walk, camera));
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+applyQuality();
+const EYE = 1.6;
+const IN_M = 0.0254;
+const aim = (x, y, tx, ty) => Math.atan2((108 - x) * IN_M - (108 - tx) * IN_M, y * IN_M * -1 + ty * IN_M);   // yaw that looks from plan (x, y) to (tx, ty)
+const START = { x: 60, y: 130 };                        // at the open end of the aisle
+const YAW_INTRO = aim(START.x, START.y, 30, 0), YAW_START = aim(START.x, START.y, 50, 0);
+let yaw = innerWidth > 700 ? YAW_INTRO : YAW_START, pitch = innerWidth > 700 ? -0.1 : -0.3, introTurn = 0;
+rig.position.set((108 - START.x) * IN_M, 0, -START.y * IN_M);
+camera.position.y = EYE;
+
+// Walkable area, in plan inches (x from the sink wall, y from the back wall), with simple box obstacles.
+const WALK = { x0: 32, x1: 206, y0: 34, y1: 200 };
+const BLOCKS = [
+  [74, 138, 0, 142],      // peninsula (joined to the back run) plus stools
+  [148, 204, 59, 151],    // dining table
+  [0, 38, 92, 146],       // fridge column (28" deep)
+];
+function blocked(px, pz) {
+  const x = 108 - px / IN_M, y = -pz / IN_M;
+  if (x < WALK.x0 || x > WALK.x1 || y < WALK.y0 || y > WALK.y1) return true;
+  return BLOCKS.some(([a, b, c, d]) => x > a && x < b && y > c && y < d);
+}
+window.__setView = (x, z, y, p) => { rig.position.set(x, 0, z); yaw = y; pitch = p; };   // for scripted screenshots and tests
+window.__getView = () => ({ yaw, pitch, x: rig.position.x, z: rig.position.z });
+function clampRig(px, pz) {           // slide along obstacles instead of stopping dead
+  const nx = rig.position.x, nz = rig.position.z;
+  if (!blocked(nx, nz)) return;
+  if (!blocked(nx, pz)) { rig.position.z = pz; return; }
+  if (!blocked(px, nz)) { rig.position.x = px; return; }
+  rig.position.x = px; rig.position.z = pz;
+}
+
+const draco = new DRACOLoader();
+draco.setDecoderPath('draco/');
+draco.setDecoderConfig({ type: 'js' });   // plain-JS decoder: no WebAssembly needed
+const loader = new GLTFLoader();
+loader.setDRACOLoader(draco);
+// The model ships as base64 text (binary .glb files aren't served here); decode it and hand the bytes to the loader.
+async function loadGLB(url) {
+  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const bin = atob((await r.text()).replace(/\s+/g, ''));
+  const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Promise((res, rej) => loader.parse(bytes.buffer, '', res, rej));
+}
+// Lightmapped materials: diffuse light comes only from the Cycles bake (log-encoded 8-bit, decoded here);
+// the environment map still adds reflections.
+// lmFloor is the least light a surface can get: it lifts the black texels along counter joints, and the backs of opened
+// doors (which were baked shut, so with no light on them).
+function useBakedLight(m, logMax) {
+  m.userData.lmFloor = { value: /Stone/.test(m.name) ? 0.24 : 0 };
+  m.onBeforeCompile = sh => {
+    sh.uniforms.lmLogMax = { value: logMax }; sh.uniforms.lmFloor = m.userData.lmFloor;
+    // ignore the real-time lights (they are only for moving parts and interiors): switch off the direct-light blocks
+    const noDirect = THREE.ShaderChunk.lights_fragment_begin
+      .replace(/#if \( NUM_(POINT|SPOT|DIR|RECT_AREA)_LIGHTS > 0 \)[^\n]*/g, '#if 0')
+      .replace('#if ( NUM_HEMI_LIGHTS > 0 )', '#if 0');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', noDirect);
+    sh.fragmentShader = 'uniform float lmLogMax;\nuniform float lmFloor;\n' + sh.fragmentShader.replace('#include <lights_fragment_maps>',
+      THREE.ShaderChunk.lights_fragment_maps
+        .replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity;',
+                 'vec3 lightMapIrradiance = max( exp2( lightMapTexel.rgb * lmLogMax ) - 1.0, lmFloor * vec3( 1.0, 0.86, 0.7 ) ) * lightMapIntensity;')
+        .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', ''));
+  };
+  m.customProgramCacheKey = () => 'baked-' + logMax;
+}
+let kitchenLoaded = false;
+let gltfRoot = null;
+// Lightmaps for a bake (lm/ = the main model, lm_fh/ = the farmhouse-sink parts) and material set-up for baked meshes.
+const texLoad = url => new Promise((res, rej) => new THREE.TextureLoader().load(url, res, undefined, rej));
+async function loadLightmaps(dir) {
+  const manifest = await fetch(dir + 'lightmaps.json').then(r => r.json());
+  const lightmaps = {}, aoMaps = {};
+  await Promise.all(Object.entries(manifest.groups).map(async ([g, info]) => {
+    const t = await texLoad(dir + info.file);
+    t.userData.logMax = info.logMax;
+    t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 0;
+    t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;      // mip levels would mix in light from neighbouring islands (dark or bright dashes along edges)
+    lightmaps[g] = t;
+  }));
+  await Promise.all(Object.entries(manifest.ao || {}).map(async ([g, file]) => {
+    const t = await texLoad(dir + file); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 0; aoMaps[g] = t;
+  }));
+  return { lightmaps, aoMaps };
+}
+function prepMaterials(root, lightmaps, aoMaps) {
+  const groupOf = o => { for (let p = o; p; p = p.parent) { if (p.userData.lm_group && lightmaps[p.userData.lm_group]) return p.userData.lm_group; if (lightmaps[p.name]) return p.name; } return null; };
+  const aoOf = o => { for (let p = o; p; p = p.parent) if (p.userData.ao_group && aoMaps[p.userData.ao_group]) return p.userData.ao_group; return null; };
+  root.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const m = o.material;
+    if (m.map) m.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    if (m.normalMap) m.normalMap.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const g = groupOf(o);
+    if (g) {
+      m.lightMap = lightmaps[g];
+      m.lightMapIntensity = Math.PI;   // the bake stores irradiance / pi
+      m.envMapIntensity = /Glass|Ceramic|Fireclay/i.test(m.name) ? 1.0 : 0.6;
+      useBakedLight(m, lightmaps[g].userData.logMax);
+    } else if (aoOf(o)) {                              // cabinet, drawer and fridge interiors: real-time light + baked AO
+      m.aoMap = aoMaps[aoOf(o)]; m.aoMapIntensity = 1.0; m.envMapIntensity = 0.9;
+    } else if (m.metalness > 0.5) {
+      m.envMapIntensity = 1.3;                        // pulls, tap, steel sink and oven frames
+    }
+    if (/^(Lower Front Finish|Off-White Matte|Upper Interior|Travertine-Look Stone|Wall Paint Warm White)/.test(m.name)) {
+      (schemeMats[m.name.split('.')[0]] ||= []).push(m);
+      m.userData.origColor = m.color.clone();
+    }
+    m.needsUpdate = true;
+  });
+}
+// SPLAT_ONLY: a short-lived build that shows just the 3D splat while the interactive model's lighting is baking.
+const SPLAT_ONLY = false;
+(async () => {
+  if (SPLAT_ONLY) return;
+  let gltf;
+  try { gltf = await loadGLB('kitchen_v10_web.glb.b64.txt'); }
+  catch (e) {
+    console.warn('Draco GLB failed, using the uncompressed copy', e);
+    try { gltf = await loadGLB('kitchen_v10_web_nodraco.glb.b64.txt'); }
+    catch (e2) { statusEl.textContent = 'The 3D model could not load. Try the 360° views.'; console.error(e2); return; }
+  }
+  const { lightmaps, aoMaps } = await loadLightmaps('lm/');
+  prepMaterials(gltf.scene, lightmaps, aoMaps);
+  gltfRoot = gltf.scene;
+  initMovers(gltfRoot);
+  addStaticColliders(gltfRoot);
+  initCollisions(); collisionsOn = true;
+  mergePulls(); collectHidden(gltfRoot);
+  setSink(sinkMode);
+  applyScheme(currentScheme);
+  if (mode === 'splat') gltfRoot.visible = false;
+  walk.add(gltf.scene);
+  kitchenLoaded = true;
+  if (mode === 'walk') statusEl.textContent = '';
+  $('#introLoad').textContent = '';
+  window.__kitchenLoaded = true; document.dispatchEvent(new Event('kitchen-ready'));
+  window.__walk = { renderer, composer, walk, camera };   // for timing checks
+  window.__movers = movers; window.__moveTo = moveTo; window.__partName = partName; window.__clash = clashOf; window.__pose = pose; window.__setSink = setSink; window.__statics = statics;
+  if (quality === 'high') setTimeout(loadContents, 300);    // on Low, contents load with the first drawer or door opened
+})();
+
+// ---------- sink style: undermount (in the main model) or farmhouse (a small separate GLB with its own baked light) ----------
+// Parts that exist in one style only carry userData.variant; the other style's parts are moved to layer 3 (not drawn,
+// not picked) instead of being removed, so switching back is instant.
+let sinkMode = 'undermount', farmhouseState = null;
+const FARMHOUSE_READY = true;
+if (!FARMHOUSE_READY) $('#sinkBtns').style.display = 'none';
+async function loadFarmhouse() {
+  if (farmhouseState) return farmhouseState; 
+  farmhouseState = (async () => {
+    const g = await loadGLB('kitchen_v10_farmhouse.glb.b64.txt');
+    const { lightmaps, aoMaps } = await loadLightmaps('lm_fh/');
+    prepMaterials(g.scene, lightmaps, aoMaps);
+    g.scene.traverse(o => { if (o.userData.variant === undefined && o.parent === g.scene && !/^STATIC/.test(o.name)) o.userData.variant = 'farmhouse'; });
+    addStaticColliders(g.scene);
+    for (const m of movers) for (const a of (m.parts || [])) for (const st of statics)    // rest contacts with the new boxes
+      if (st.variant === 'farmhouse' && a.c.distanceTo(st.c) < a.r + st.r && a.obb.intersectsOBB(st.obb)) restClash.add(pairKey(a, st));
+    gltfRoot.add(g.scene); showVariant(gltfRoot, sinkMode); applyScheme(currentScheme);
+    return true;
+  })();
+  return farmhouseState;
+}
+function showVariant(root, mode) {
+  root.traverse(o => {
+    const v = o.userData && o.userData.variant;
+    if (!v) return;
+    const on = v === mode;
+    o.traverse(c => c.layers.set(on ? 0 : 3));      // layers 1 and 2 are the left and right eye in VR
+  });
+}
+async function setSink(mode) {
+  sinkMode = mode;
+  document.querySelectorAll('[data-sink]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sink === mode)));
+  if (!gltfRoot) return;
+  if (mode === 'farmhouse') {
+    statusEl.textContent = 'Loading the farmhouse sink…';
+    try { await loadFarmhouse(); } catch (e) { console.error(e); statusEl.textContent = 'The farmhouse sink could not load.'; farmhouseState = null; return; }
+    statusEl.textContent = '';
+  }
+  if (sinkMode !== mode) return;
+  showVariant(gltfRoot, mode);
+  movers.forEach(m => { if (Math.abs(m.u) > 0.001) moveTo(m, m.u); });     // re-check anything already open
+  updateClearance();
+}
+document.querySelectorAll('[data-sink]').forEach(b => b.onclick = () => setSink(b.dataset.sink));
+
+// ---------- contents (plates, pots, fridge food...): a separate small GLB, loaded after the model (High) or on the
+// first drawer or door opened (Low). Each piece rides on the drawer or door named in its "mover" extra.
+let contentsState = null;
+async function loadContents() {
+  if (contentsState || !kitchenLoaded) return; contentsState = 'loading';
+  try {
+    const g = await loadGLB('kitchen_v10_contents.glb.b64.txt');
+    const byName = new Map(movers.map(m => [m.node.name, m]));
+    const rest = new THREE.Matrix4(), inv = new THREE.Matrix4();
+    const list = []; g.scene.traverse(o => { if (o.userData && o.userData.contents) list.push(o); });
+    g.scene.updateMatrixWorld(true);
+    for (const o of list) {
+      o.traverse(c => { if (c.isMesh) { c.userData.contents = 1; const ms = Array.isArray(c.material) ? c.material : [c.material];
+        ms.forEach(mt => { mt.envMapIntensity = 0.8; if (mt.map) mt.map.anisotropy = 4; }); } });
+      const mv = o.userData.mover && byName.get(THREE.PropertyBinding.sanitizeNodeName(o.userData.mover));
+      const world = o.matrixWorld.clone();
+      if (mv) {                                                       // express in the mover's closed-pose frame
+        mv.node.parent.updateWorldMatrix(true, false);
+        rest.compose(mv.pos0, mv.q0, mv.node.scale).premultiply(mv.node.parent.matrixWorld);
+        inv.copy(rest).invert().multiply(world);
+        inv.decompose(o.position, o.quaternion, o.scale);
+        mv.node.add(o);
+      } else {
+        world.decompose(o.position, o.quaternion, o.scale); gltfRoot.add(o);
+      }
+    }
+    collectHidden(gltfRoot); contentsState = 'done'; console.log('contents', list.length);
+  } catch (e) { contentsState = null; console.warn('contents failed', e); }
+}
+window.__loadContents = loadContents;
+
+// ---------- pano scene ----------
+const PANOS = ['pano/v10_pano_01_dining_side.jpg', 'pano/v10_pano_02_aisle.jpg', 'pano/v10_pano_03_range.jpg'];
+const panoScene = new THREE.Scene();
+const panoCam = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 100);
+const sphereGeo = new THREE.SphereGeometry(40, 64, 32); sphereGeo.scale(-1, 1, 1);
+const panoMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });  // renders are already tone-mapped
+panoScene.add(new THREE.Mesh(sphereGeo, panoMat));
+const texLoader = new THREE.TextureLoader();
+const panoCache = {};
+let panoIndex = 0, lon = 0, lat = 0;
+function showPano(i) {
+  panoIndex = i;
+  document.querySelectorAll('[data-pano]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pano === i)));
+  lon = 0; lat = 0; panoCam.fov = 75; panoCam.updateProjectionMatrix();
+  const apply = t => { panoMat.map = t; panoMat.needsUpdate = true; if (mode === 'pano') statusEl.textContent = ''; };
+  if (panoCache[i]) return apply(panoCache[i]);
+  statusEl.textContent = 'Loading 360° view…';
+  texLoader.load(PANOS[i], t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; panoCache[i] = t; if (panoIndex === i) apply(t); },
+    undefined, () => { statusEl.textContent = 'This 360° view could not load.'; });
+}
+
+// ---------- interactions: drawers slide, doors swing, dishwasher and oven drop (3D walk mode only) ----------
+// Moving parts are glTF nodes with extras { kind, axis, amount } in Blender coordinates (z up).
+const bl2three = a => new THREE.Vector3(a[0], a[2], -a[1]);
+const movers = [];
+function initMovers(root) {
+  root.traverse(o => {
+    if (!o.userData || !o.userData.kind) return;
+    movers.push({ node: o, kind: o.userData.kind, axis: bl2three(o.userData.axis).normalize(), amount: o.userData.amount,
+                  face: o.userData.face, pos0: o.position.clone(), q0: o.quaternion.clone(), t: 0, target: 0, u: 0, from: 0, coast: 0, name: o.name });
+  });
+  console.log('movers', movers.length);
+}
+const _q = new THREE.Quaternion();
+function ease(t) { return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2; }
+function pose(m, u) {                     // u = 0 closed .. 1 fully open
+  if (m.kind === 'slide') m.node.position.copy(m.pos0).addScaledVector(m.axis, m.amount * u);
+  else m.node.quaternion.copy(m.q0).multiply(_q.setFromAxisAngle(m.axis, m.amount * u));
+}
+// ---------- collisions between moving parts: a front, its pull or its drawer box stops at the first contact ----------
+// Each mover's meshes get oriented boxes (shrunk 1.5 mm so parts that merely touch at rest don't count); pairs that
+// already overlap with everything closed are ignored. A move is cut back (bisection) to the last free position.
+const SHRINK = 0.0015;
+function partsOf(m) {
+  if (m.parts) return m.parts;
+  m.parts = [];
+  m.node.traverse(o => {
+    if (!o.isMesh || o.userData.contents || (o.parent && o.parent.userData.contents)) return;
+    if (/Susan_(Turntable|Pole)/.test(o.name)) return;    // round, and they stay inside the cabinet: a box would overstate them
+    o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox.clone(); const sz = b.getSize(new THREE.Vector3());
+    if (Math.min(sz.x, sz.y, sz.z) < 1e-5 && Math.max(sz.x, sz.y, sz.z) < 1e-5) return;
+    m.parts.push({ mesh: o, local: new OBB().fromBox3(b), obb: new OBB() });
+  });
+  return m.parts;
+}
+function refreshOBB(m) {
+  m.node.updateWorldMatrix(true, true);
+  for (const p of partsOf(m)) {
+    p.obb.copy(p.local).applyMatrix4(p.mesh.matrixWorld);
+    p.obb.halfSize.set(Math.max(0, p.obb.halfSize.x - SHRINK), Math.max(0, p.obb.halfSize.y - SHRINK), Math.max(0, p.obb.halfSize.z - SHRINK));
+    p.c = p.obb.center; p.r = p.obb.halfSize.length();
+  }
+}
+// fixed fronts, fillers, pulls and the farmhouse apron: world boxes written by the bake (extras on STATIC_COLLIDERS*)
+const statics = [];
+function addStaticColliders(root) {
+  root.traverse(o => {
+    if (!/^STATIC_COLLIDERS/.test(o.name) || !o.userData.boxes) return;
+    const B = o.userData.boxes, N = o.userData.names, V = o.userData.variants;
+    for (let i = 0; i < N.length; i++) {
+      const [x0, y0, z0, x1, y1, z1] = B.slice(6 * i, 6 * i + 6);           // Blender world: x, y, z-up
+      const box = new THREE.Box3(new THREE.Vector3(x0, z0, -y1), new THREE.Vector3(x1, z1, -y0));
+      const obb = new OBB().fromBox3(box);
+      obb.halfSize.set(Math.max(0, obb.halfSize.x - SHRINK), Math.max(0, obb.halfSize.y - SHRINK), Math.max(0, obb.halfSize.z - SHRINK));
+      const key = 'static-' + statics.length;
+      statics.push({ label: N[i], variant: V[i] || '', obb, c: obb.center, r: obb.halfSize.length(), mesh: { name: N[i], uuid: key } });
+    }
+  });
+}
+const restClash = new Set();
+const pairKey = (a, b) => a.mesh.uuid < b.mesh.uuid ? a.mesh.uuid + b.mesh.uuid : b.mesh.uuid + a.mesh.uuid;
+function initCollisions() {
+  movers.forEach(refreshOBB);
+  for (let i = 0; i < movers.length; i++) for (let j = i + 1; j < movers.length; j++)
+    for (const a of movers[i].parts) for (const b of movers[j].parts)
+      if (a.c.distanceTo(b.c) < a.r + b.r && a.obb.intersectsOBB(b.obb)) restClash.add(pairKey(a, b));
+  for (const m of movers) for (const a of m.parts) for (const s of statics)
+    if (a.c.distanceTo(s.c) < a.r + s.r && a.obb.intersectsOBB(s.obb)) restClash.add(pairKey(a, s));
+  console.log('collision parts', movers.reduce((n, m) => n + m.parts.length, 0), 'static', statics.length, 'ignored rest contacts', restClash.size);
+}
+function clashOf(m) {                    // first part of another mover that m's parts touch, at m's current pose
+  refreshOBB(m);
+  for (const o of movers) {
+    if (o === m) continue;
+    for (const b of o.parts || []) for (const a of m.parts) {
+      if (a.c.distanceTo(b.c) > a.r + b.r) continue;
+      if (a.obb.intersectsOBB(b.obb) && !restClash.has(pairKey(a, b))) return { mover: o, mesh: b.mesh };
+    }
+  }
+  for (const s of statics) {
+    if (s.variant && s.variant !== sinkMode) continue;
+    for (const a of m.parts) {
+      if (a.c.distanceTo(s.c) > a.r + s.r) continue;
+      if (a.obb.intersectsOBB(s.obb) && !restClash.has(pairKey(a, s))) return { static: s, mesh: s.mesh };
+    }
+  }
+  return null;
+}
+function reach(m, from, to) {            // how far m can go from u=from toward u=to before touching something
+  if (!collisionsOn || to === from) return to;
+  pose(m, to); const hit = clashOf(m);
+  if (!hit) { m.blocked = null; return to; }
+  let lo = from, hi = to;
+  let first = hit;
+  for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; pose(m, mid); const h = clashOf(m); if (h) { hi = mid; first = h; } else lo = mid; }
+  pose(m, lo); refreshOBB(m);
+  if (Math.abs(to) > Math.abs(from)) m.blocked = { hit: first, u: lo };    // what it touches where it stops (not at full travel)
+  return lo;
+}
+let collisionsOn = false;
+function moveTo(m, nu) {                 // pose m at nu, or as far as it can get; returns where it ended up
+  const got = reach(m, m.u ?? 0, nu);
+  m.u = got; pose(m, got); refreshOBB(m);
+  return got;
+}
+function nice(n) {
+  return n.replace(/^MOV_(slide|hinge|drop)_/, '').replace(/_/g, ' ').replace(/\.?(\d{3})$/, (_, d) => ' ' + (+d + 1))
+          .replace(/\(back face\)/, '(back run)').replace(/\(peninsula face\)/, '(peninsula side)')
+          .replace(/^Sink Base Door (Left|Right)$/, (_, d) => 'Sink base door, ' + d.toLowerCase());
+}
+function partName(hit) {
+  if (hit.static) { const l = hit.static.label.replace(/Sink Drawer$/, 'sink front').replace(/Farmhouse Filler/, 'filler').toLowerCase(); return (/^handle of/.test(l) ? 'the ' : 'the ') + l; }
+  const handle = /Pull|Handle/i.test(hit.mesh.name);
+  return (handle ? 'the handle of ' : '') + nice(hit.mover.name).toLowerCase();
+}
+// Fewer draw calls (matters most in the headset): each pull is one mesh, and what is inside a closed part isn't drawn.
+function mergePulls() {
+  for (const m of movers) {
+    const ps = m.node.children.filter(o => o.isMesh && /^(Pull|Handle)_(Bar|Post)/.test(o.name)); if (ps.length < 2) continue;
+    try {
+      const g = mergeGeometries(ps.map(o => { o.updateMatrix(); const c = o.geometry.clone(); for (const a of Object.keys(c.attributes)) if (a !== 'position' && a !== 'normal') c.deleteAttribute(a); return c.applyMatrix4(o.matrix); }));
+      if (!g) continue; const one = new THREE.Mesh(g, ps[0].material); one.name = 'Merged_Pull'; m.node.add(one); ps.forEach(o => { o.visible = false; });
+    } catch (e) { console.warn('pull merge', e); }
+  }
+}
+let hideInside = [], hideStatic = [];
+function collectHidden(root) {
+  hideInside = []; hideStatic = [];
+  const isIn = o => { for (let p = o; p && p !== root; p = p.parent) if (p.userData.contents || p.userData.ao_group) return true; return false; };
+  const seen = new Set();
+  for (const m of movers) m.node.traverse(o => { if (o.isMesh) { seen.add(o); if (isIn(o) && !/Susan_(Turntable|Pole)/.test(o.name)) hideInside.push([o, m]); } });
+  root.traverse(o => { if (o.isMesh && !seen.has(o) && o.userData.contents) hideStatic.push(o); });
+  cullClosed();
+}
+const isOpen = m => Math.abs(m.u || 0) > 0.002;
+function cullClosed() {
+  const any = movers.some(isOpen);
+  for (const [o, m] of hideInside) o.visible = isOpen(m);
+  for (const m of movers) for (const o of m.node.children) if (o.material?.userData?.lmFloor && !/Stone/.test(o.material.name)) o.material.userData.lmFloor.value = 0.5 * Math.min(1, Math.abs(m.u || 0) * 4);
+  for (const o of hideStatic) o.visible = any;
+}
+function updateMovers(dt) {
+  let changed = false;
+  for (const m of movers) {
+    if (m === grab?.m || held.has(m)) { changed = true; continue; }          // being pulled by hand
+    if (m.coast) {                                              // a little momentum after letting go
+      m.uPrev = m.u; m.u = THREE.MathUtils.clamp(m.u + m.coast * dt, 0, 1); m.coast *= Math.exp(-5 * dt);
+      if (m.u <= 0 || m.u >= 1 || Math.abs(m.coast) < 0.04) m.coast = 0;
+      if (!m.coast && m.u > 0 && m.u < 0.12) { m.from = m.u; m.t = m.u; m.target = 0; m.soft = true; }   // soft-close
+      else m.t = m.target = m.from = m.u;
+      const want = m.u; m.u = m.uPrev ?? m.u; const got = moveTo(m, want);
+      if (got !== want) { m.coast = 0; m.t = m.target = m.from = got; m.soft = false; }
+      m.uPrev = m.u; changed = true; continue;
+    }
+    if (m.t === m.target) continue;
+    const step = dt / (m.soft ? 1.1 : m.kind === 'slide' ? 0.55 : m.kind === 'spin' ? 2.4 : 0.7);     // soft-close is slower
+    if (m.soft && m.t === m.target) m.soft = false;
+    m.t = m.target > m.t ? Math.min(m.target, m.t + step) : Math.max(m.target, m.t - step);
+    const want = m.from + (m.target - m.from) * ease(Math.abs(m.target - m.from) < 1e-6 ? 1 : (m.t - m.from) / (m.target - m.from));
+    const got = moveTo(m, want);
+    if (got !== want) { m.t = m.target = m.from = got; m.soft = false; }   // stopped by another part
+    if (m.kind === 'spin' && m.t === m.target && Math.abs(m.u) > 0.999) { m.u = m.t = m.target = m.from = 0; moveTo(m, 0); }
+    changed = true;
+  }
+  if (changed) { cullClosed(); updateFridgeLight(); updateClearance(); }
+}
+function toggle(m) {
+  if (m.kind === 'spin') {               // lazy susan: each tap turns it a quarter; a full turn brings it back to closed
+    m.from = m.u ?? 0; m.t = m.from; m.target = (Math.round(m.from * 4) + (m.from < 0 ? -1 : 1)) / 4; return;
+  }
+  m.from = m.u ?? 0; m.t = m.from; m.target = m.from > 0.5 || m.blocked ? 0 : 1; if (m.target === 0) m.blocked = null; }
+function moverOf(obj) { for (let p = obj; p; p = p.parent) { const m = movers.find(x => x.node === p); if (m) return m; } return null; }
+const raycaster = new THREE.Raycaster();
+function hitMover(origin, dir) {
+  if (!gltfRoot || mode !== 'walk') return null;
+  raycaster.set(origin, dir); raycaster.far = 6;
+  const hit = raycaster.intersectObject(gltfRoot, true)[0];
+  const m = hit && moverOf(hit.object);
+  return m ? { m, point: hit.point.clone() } : null;
+}
+// Pulling: the grabbed point on the front follows the hand. P(u) is that point for an opening amount u.
+const pivotW = new THREE.Vector3();
+function grabStart(h) {
+  loadContents();
+  const m = h.m; m.u = m.u ?? 0; m.coast = 0; m.soft = false; m.node.getWorldPosition(pivotW);
+  const P0 = m.kind === 'slide' ? h.point.clone().addScaledVector(m.axis, -m.amount * m.u)
+    : h.point.clone().sub(pivotW).applyQuaternion(_q.setFromAxisAngle(m.axis, -m.amount * m.u)).add(pivotW);
+  return { m, P0, pivot: pivotW.clone(), moved: 0 };
+}
+function pointAt(g, u) {
+  const m = g.m;
+  return m.kind === 'slide' ? g.P0.clone().addScaledVector(m.axis, m.amount * u)
+    : g.P0.clone().sub(g.pivot).applyQuaternion(new THREE.Quaternion().setFromAxisAngle(m.axis, m.amount * u)).add(g.pivot);
+}
+function pullBy(g, du) {
+  const m = g.m, now = performance.now(), dt = Math.max(1, now - (g.tLast || now - 16)) / 1000; g.tLast = now;
+  const nu = THREE.MathUtils.clamp(m.u + du, m.kind === 'spin' ? -1 : 0, 1);
+  g.vel = 0.7 * (g.vel || 0) + 0.3 * ((nu - m.u) / dt);
+  if (nu < m.u) m.blocked = null;
+  moveTo(m, nu); m.t = m.target = m.from = m.u; m.coast = 0; m.soft = false;
+}
+let grab = null;
+const held = new Set();                    // parts held in VR
+const canvas = renderer.domElement;
+function toScreen(p) { const v = p.clone().project(camera); const r = canvas.getBoundingClientRect(); return new THREE.Vector2((v.x + 1) / 2 * r.width, (1 - v.y) / 2 * r.height); }
+canvas.addEventListener('pointerdown', e => {
+  const r = canvas.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const h = hitMover(raycaster.ray.origin.clone(), raycaster.ray.direction.clone());
+  if (!h) return;                                   // not on a front: the drag looks around as usual
+  e.stopImmediatePropagation(); try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  grab = grabStart(h); grab.id = e.pointerId; grab.last = new THREE.Vector2(e.clientX, e.clientY); grab.t0 = performance.now();
+}, { capture: true });
+canvas.addEventListener('pointermove', e => {
+  if (!grab || e.pointerId !== grab.id) return;
+  e.stopImmediatePropagation();
+  const cur = new THREE.Vector2(e.clientX, e.clientY), d = cur.clone().sub(grab.last); grab.last = cur; grab.moved += d.length();
+  const u = grab.m.u, eps = 0.02;
+  const s0 = toScreen(pointAt(grab, u)), s1 = toScreen(pointAt(grab, Math.min(1, u + eps))), s2 = toScreen(pointAt(grab, Math.max(0, u - eps)));
+  const dir = s1.clone().sub(s2).divideScalar((Math.min(1, u + eps) - Math.max(0, u - eps)) || eps);   // pixels per unit of opening
+  const L2 = dir.lengthSq(); if (L2 < 1) return;
+  pullBy(grab, d.dot(dir) / L2);
+}, { capture: true });
+function grabEnd(e) {
+  if (!grab || (e && e.pointerId !== grab.id)) return;
+  if (grab.moved < 6 && performance.now() - grab.t0 < 450) toggle(grab.m);     // a tap opens or closes it fully
+  else if (grab.m.kind === 'spin') { const m = grab.m; m.from = m.t = m.u; m.target = Math.round(m.u * 4) / 4; }   // snap to a quarter
+  else if (performance.now() - (grab.tLast || 0) < 120 && grab.m.kind !== 'spin') grab.m.coast = THREE.MathUtils.clamp(grab.vel || 0, -3, 3);
+  else if (grab.m.u < 0.12 && grab.m.kind !== 'spin') grab.m.coast = -0.3;
+  grab = null;
+}
+canvas.addEventListener('pointerup', grabEnd, { capture: true });
+canvas.addEventListener('pointercancel', grabEnd, { capture: true });
+// real-time light for the moving fronts and interiors (the baked surfaces ignore it)
+walk.add(new THREE.HemisphereLight(0xfff0dc, 0x6e5a44, 0.9));
+const keyLight = new THREE.DirectionalLight(0xffe7c8, 1.1); keyLight.position.set(3.5, 2.6, -1.0); walk.add(keyLight);
+const fridgeLight = new THREE.PointLight(0xfff6ea, 0, 1.3, 2);
+fridgeLight.position.set((108 - 14) * IN_M, 1.45, -118 * IN_M); walk.add(fridgeLight);
+function updateFridgeLight() {
+  const open = Math.max(0, ...movers.filter(m => /Fridge/.test(m.name)).map(m => m.t));
+  fridgeLight.intensity = 2.2 * open;
+}
+// clearance readout for the main aisle (sink run front at x=24", peninsula front at x=84", in plan inches)
+const _box = new THREE.Box3();
+function updateClearance() {
+  if (renderer.xr.isPresenting) return;
+  const open = movers.filter(m => Math.abs(m.u) > 0.02 || Math.abs(m.t) > 0.02);
+  const el = $('#clearance');
+  if (!open.length || mode !== 'walk') { el.hidden = true; return; }
+  let sinkReach = 24, penReach = 84, notes = [];
+  for (const m of open) {
+    _box.setFromObject(m.node);
+    const xin0 = 108 - _box.max.x / IN_M, xin1 = 108 - _box.min.x / IN_M;     // plan-x extent of the moving part
+    const zin = -(_box.min.z + _box.max.z) / 2 / IN_M;                          // plan-y of its centre
+    if (m.face === '+x' && zin > 24 && zin < 137) sinkReach = Math.max(sinkReach, xin1);
+    if (m.face === '-x') penReach = Math.min(penReach, xin0);
+    if (m.face === '+y') { const out = Math.round(-_box.min.z / IN_M - 24); if (out > 0) notes.push(out); }
+  }
+  const clear = Math.max(0, Math.round(penReach - sinkReach));
+  let txt = `${open.length} open · aisle between the sink run and the peninsula: <b>${clear}″ clear</b> (60″ with everything closed)`;
+  if (notes.length) txt += ` · back-wall fronts stick out up to ${Math.max(...notes)}″`;
+  const bl = open.filter(m => m.blocked && m.u < 0.995);
+  for (const m of bl.slice(0, 2)) {
+    const full = m.kind === 'slide' ? m.amount / IN_M : Math.abs(m.amount) * 180 / Math.PI, unit = m.kind === 'slide' ? '″' : '°';
+    const got = m.u * full, short = full - got;
+    txt += `<br><b>${nice(m.name)}</b> is blocked by ${partName(m.blocked.hit)}: opens ${got.toFixed(1)}${unit} of ${full.toFixed(0)}${unit} (<b>${short.toFixed(1)}${unit} short</b>)`;
+  }
+  el.innerHTML = txt; el.hidden = false;
+}
+// live colour schemes (the baked light stays; only the finishes change)
+const SCHEMES = {
+  charcoal: { label: 'Charcoal', base: '#2E3033', upper: '#E6E2D9', stone: null, wall: null },
+  B: { label: 'Sand', base: '#A99F8E', upper: null, stone: null, wall: null },   // baked in sand; base a shade deeper so the greige reads as in the Cycles still
+  C: { label: 'Sage', base: '#9EAB9B', upper: '#EFEBE3', stone: '#ECE9E3', wall: null },
+  A: { label: 'Oak & white', base: '#C9A77C', upper: '#EFEAE1', stone: '#EBE7DF', wall: '#F3F2EE' },
+  E_warm: { label: 'White, warm', base: '#EEEAE2', upper: '#EEEAE2', stone: '#E4DED3', wall: '#F3F2EE' },
+  E_cool: { label: 'White, cool', base: '#F3F4F2', upper: '#F3F4F2', stone: '#E4DED3', wall: '#F3F2EE' },
+};
+const schemeMats = {};
+let currentScheme = 'B';      // sand lowers is the current favourite
+const STONE_REF = new THREE.Color('#E4D7C3');   // the baked travertine
+function applyScheme(key) {
+  currentScheme = key; const s = SCHEMES[key];
+  const set = (name, hex, tint) => (schemeMats[name] || []).forEach(m => {
+    if (!hex) { m.color.copy(m.userData.origColor); return; }
+    const c = new THREE.Color(hex);
+    if (tint) { c.r /= STONE_REF.r; c.g /= STONE_REF.g; c.b /= STONE_REF.b; }       // stone keeps its veining texture, tinted
+    m.color.copy(c);
+  });
+  set('Lower Front Finish', s.base); set('Off-White Matte', s.upper); set('Upper Interior', s.upper);
+  set('Travertine-Look Stone', s.stone, true); set('Wall Paint Warm White', s.wall);
+  document.querySelectorAll('[data-scheme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scheme === key)));
+}
+document.querySelectorAll('[data-scheme]').forEach(b => b.onclick = () => applyScheme(b.dataset.scheme));
+
+// ---------- splat mode (Spark, loaded only when first used) ----------
+// The splat was trained in Blender's world frame (z up); rotating it -90 deg about x puts it in the same
+// y-up frame as the GLB, so the walk rig, collisions and VR all carry over unchanged.
+const SPLAT_FILES = { high: 'splat/kitchen_v10.spz.b64.txt', low: 'splat/kitchen_v10_lite.spz.b64.txt' };   // .spz as base64 text (binary files aren't served here)
+let splatMesh = null, splatFile = null, sparkReady = null;
+async function showSplat(on) {
+  if (gltfRoot) gltfRoot.visible = !on;
+  if (!on) { if (splatMesh) splatMesh.visible = false; return; }
+  const want = SPLAT_FILES[quality] || SPLAT_FILES.high;
+  if (splatMesh && splatFile === want) { splatMesh.visible = true; return; }
+  statusEl.textContent = 'Loading the 3D splat…';
+  try {
+    sparkReady = sparkReady || import('@sparkjsdev/spark').then(S => { walk.add(new S.SparkRenderer({ renderer })); return S; });
+    const S = await sparkReady;
+    if (splatMesh) { walk.remove(splatMesh); splatMesh.dispose?.(); }
+    splatFile = want;
+    const r = await fetch(want); if (!r.ok) throw new Error(want + ' ' + r.status);
+    const bin = atob((await r.text()).replace(/\s+/g, ''));
+    const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    splatMesh = new S.SplatMesh({ fileBytes: bytes, fileType: 'spz', fileName: 'kitchen.spz' });
+    splatMesh.rotation.x = -Math.PI / 2;
+    walk.add(splatMesh); splatMesh.visible = mode === 'splat';
+    await splatMesh.initialized;
+    if (mode === 'splat') statusEl.textContent = '';
+  } catch (e) { console.error(e); statusEl.textContent = 'The 3D splat could not load. Try Walk around or the 360° views.'; }
+}
+let mode = 'walk';
+function setMode(m) {
+  mode = m;
+  $('#modeWalk').setAttribute('aria-pressed', String(m === 'walk'));
+  $('#modeSplat').setAttribute('aria-pressed', String(m === 'splat'));
+  $('#modePano').setAttribute('aria-pressed', String(m === 'pano'));
+  $('#panoBtns').hidden = m !== 'pano';
+  $('#finBtn').hidden = m !== 'walk'; if (m !== 'walk') { $('#finishes').hidden = true; $('#finBtn').setAttribute('aria-expanded', 'false'); }
+  updateClearance();
+  $('#joy').style.visibility = m === 'pano' ? 'hidden' : '';
+  $('#helpTitle').textContent = { walk: 'Walk around', splat: '3D splat', pano: '360° views' }[m];
+  $('#helpWalk').hidden = m === 'pano'; $('#helpPano').hidden = m !== 'pano'; $('#helpSplat').hidden = m !== 'splat';
+  statusEl.textContent = m === 'walk' ? (kitchenLoaded ? '' : 'Loading the kitchen…') : '';
+  showSplat(m === 'splat');
+  if (m === 'pano') showPano(panoIndex);
+}
+$('#modeSplat').onclick = () => setMode('splat');
+$('#modeWalk').onclick = () => setMode('walk');
+$('#modePano').onclick = () => setMode('pano');
+document.querySelectorAll('[data-pano]').forEach(b => b.onclick = () => showPano(+b.dataset.pano));
+function card(id) {                       // one card open at a time
+  for (const [c, b] of [['#help', '#helpBtn'], ['#finishes', '#finBtn']]) {
+    const open = c === id && $(c).hidden; $(c).hidden = !open; $(b).setAttribute('aria-expanded', String(open));
+  }
+}
+$('#helpBtn').onclick = () => card('#help'); $('#helpClose').onclick = () => card(null); $('#finBtn').onclick = () => card('#finishes');
+addEventListener('keydown', e => { if (e.key === 'Escape') { hideIntro(); card(null); } });
+document.body.classList.add('intro');
+{ const dev = /OculusBrowser|Quest/i.test(navigator.userAgent) ? 'vr' : coarse ? 'phone' : 'desktop'; document.querySelector(`.how [data-dev="${dev}"]`)?.classList.add('here'); }
+function hideIntro() {
+  const i = $('#intro'); if (i.hidden || i.classList.contains('gone')) return;
+  i.classList.add('gone'); introTurn = 1; document.body.classList.remove('intro'); setTimeout(() => { i.hidden = true; }, 500);
+}
+$('#introGo').onclick = hideIntro;
+
+if (SPLAT_ONLY) {
+  ['#modeWalk', '#modePano', '#schemeBtns'].forEach(s => { const el = $(s); if (el) el.hidden = true; });
+  $('#helpTitle').textContent = '3D splat';
+  const note = document.createElement('p'); note.className = 'note';
+  note.textContent = 'The interactive walk-around (pull drawers and doors, switch colours) and the 360° views are being finished and will be back on this page shortly.';
+  $('#help').appendChild(note);
+  setMode('splat');
+}
+// ---------- VR ----------
+const VR_START = { x: (108 - 58) * IN_M, z: -118 * IN_M, yaw: Math.PI };     // in the aisle, facing the back wall
+const xr = initXR({ renderer, scene: walk, rig, camera, movers, held, partsOf, moveTo, toggle, pointAt, grabStart, hitMover, blocked, loadContents,
+  applyScheme, setSink, SCHEMES, scheme: () => currentScheme, sink: () => sinkMode,
+  enter() { const from = { x: rig.position.x, z: rig.position.z, yaw, pitch }; hideIntro(); setMode('walk'); grab = null; $('#clearance').hidden = true;
+    rig.position.set(VR_START.x, 0, VR_START.z); return { ...from, yaw: VR_START.yaw, backYaw: from.yaw }; },
+  start: VR_START, ready: () => kitchenLoaded,
+  leave(v) { camera.position.set(0, EYE, 0); camera.zoom = 1; camera.fov = innerWidth > innerHeight ? 66 : 84; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (v) { rig.position.set(v.x, 0, v.z); yaw = v.backYaw; pitch = v.pitch; } updateClearance(); applyQuality(); } });
+vrButton(renderer, $('#vrSlot'), (code, msg) => { $('#vrStatus').textContent = msg; document.body.dataset.vr = code; });
+
+// ---------- input: drag to look ----------
+const el = renderer.domElement;
+let dragId = null, lastX = 0, lastY = 0;
+el.addEventListener('pointerdown', e => {
+  if (dragId !== null) return; dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
+el.addEventListener('pointermove', e => {
+  if (e.pointerId !== dragId) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+  look(dx, dy);
+
+});
+function look(dx, dy) {
+  introTurn = 0;        // drag-to-look, in every mode (walk, splat and the 360 views)
+  if (mode !== 'pano') { yaw += dx * 0.0045; pitch = THREE.MathUtils.clamp(pitch + dy * 0.0045, -1.3, 1.3); }
+  else { const k = panoCam.fov / 75 * 0.12; lon += dx * k; lat = THREE.MathUtils.clamp(lat + dy * k, -85, 85); }
+}
+const endDrag = e => { if (e.pointerId === dragId) dragId = null; };
+// fallback for browsers without Pointer Events: plain touch events, not passive, so the page never scrolls instead
+if (!window.PointerEvent) {
+  let tId = null, tx = 0, ty = 0;
+  el.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (tId === null) { tId = t.identifier; tx = t.clientX; ty = t.clientY; } e.preventDefault(); }, { passive: false });
+  el.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === tId) { look(t.clientX - tx, t.clientY - ty); tx = t.clientX; ty = t.clientY; } e.preventDefault(); }, { passive: false });
+  el.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === tId) tId = null; }, { passive: false });
+}
+// look pad (left thumb): hold and push to turn, like the walk pad
+const lookPad = $('#lookPad'), lookKnob = lookPad.querySelector('i');
+let lookVec = { x: 0, y: 0 }, lookId = null;
+function lookMove(e) {
+  const r = lookPad.getBoundingClientRect(), max = r.width / 2 - 16;
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const d = Math.hypot(dx, dy);
+  if (d > max) { dx *= max / d; dy *= max / d; }
+  lookKnob.style.transform = `translate(${dx}px,${dy}px)`; lookVec = { x: dx / max, y: dy / max };
+}
+lookPad.addEventListener('pointerdown', e => { lookId = e.pointerId; try { lookPad.setPointerCapture(e.pointerId); } catch (_) {} lookMove(e); e.preventDefault(); });
+lookPad.addEventListener('pointermove', e => { if (e.pointerId === lookId) lookMove(e); });
+const lookEnd = e => { if (e.pointerId !== lookId) return; lookId = null; lookVec = { x: 0, y: 0 }; lookKnob.style.transform = ''; };
+lookPad.addEventListener('pointerup', lookEnd); lookPad.addEventListener('pointercancel', lookEnd);
+// optional: steer the view by turning the phone (asks for permission on iOS)
+let motion = null;
+$('#motionBtn').onclick = async () => {
+  if (motion) { removeEventListener('deviceorientation', motion.fn); motion = null; $('#motionBtn').setAttribute('aria-pressed', 'false'); return; }
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { if (await DeviceOrientationEvent.requestPermission() !== 'granted') return; } } catch (e) { return; }
+  motion = { a0: null, yaw0: yaw, fn: e => {
+    if (e.alpha == null) return;
+    if (motion.a0 == null) motion.a0 = e.alpha;
+    yaw = motion.yaw0 + THREE.MathUtils.degToRad(e.alpha - motion.a0);
+    if (e.beta != null) pitch = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(e.beta - 90), -1.3, 1.3);
+    if (mode === 'pano') { lon = -THREE.MathUtils.radToDeg(yaw - Math.PI); lat = -THREE.MathUtils.radToDeg(pitch); }
+  } };
+  addEventListener('deviceorientation', motion.fn);
+  $('#motionBtn').setAttribute('aria-pressed', 'true');
+};
+el.addEventListener('pointerup', endDrag); el.addEventListener('pointercancel', endDrag);
+el.addEventListener('wheel', e => {
+  if (mode !== 'pano') return; e.preventDefault();
+  panoCam.fov = THREE.MathUtils.clamp(panoCam.fov + e.deltaY * 0.04, 35, 95); panoCam.updateProjectionMatrix();
+}, { passive: false });
+// pinch zoom for the 360 views
+const touches = new Map(); let pinch0 = 0, fov0 = 75;
+el.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); fov0 = panoCam.fov; } }, { passive: true });
+el.addEventListener('touchmove', e => {
+  if (e.touches.length === 2 && mode === 'pano' && pinch0) {
+    const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    panoCam.fov = THREE.MathUtils.clamp(fov0 * pinch0 / d, 35, 95); panoCam.updateProjectionMatrix();
+  }
+}, { passive: true });
+
+// keyboard
+const keys = new Set();
+addEventListener('keydown', e => { if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) { keys.add(e.code); e.preventDefault(); } });
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+// touch joystick
+const joy = $('#joy'), knob = joy.querySelector('i');
+let joyVec = { x: 0, y: 0 }, joyId = null;
+function joyMove(e) {
+  const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, max = r.width / 2 - 18;
+  let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy);
+  if (d > max) { dx *= max / d; dy *= max / d; }
+  knob.style.transform = `translate(${dx}px,${dy}px)`; joyVec = { x: dx / max, y: dy / max };
+}
+joy.addEventListener('pointerdown', e => { joyId = e.pointerId; try { joy.setPointerCapture(e.pointerId); } catch (_) {} joyMove(e); });
+joy.addEventListener('pointermove', e => { if (e.pointerId === joyId) joyMove(e); });
+const joyEnd = e => { if (e.pointerId !== joyId) return; joyId = null; joyVec = { x: 0, y: 0 }; knob.style.transform = ''; };
+joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+const fwd = new THREE.Vector3(), right = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+let snapReady = true;
+function snapTurn(a) {                    // turn about the head, not the centre of the play space
+  const dx = rig.position.x - xr.head.x, dz = rig.position.z - xr.head.z, c = Math.cos(a), sn = Math.sin(a);
+  rig.position.x = xr.head.x + dx * c + dz * sn; rig.position.z = xr.head.z - dx * sn + dz * c; rig.rotation.y += a;
+}
+function update(dt) {
+  if (lookVec.x || lookVec.y) {
+    if (mode !== 'pano') { yaw -= lookVec.x * 1.8 * dt; pitch = THREE.MathUtils.clamp(pitch - lookVec.y * 1.2 * dt, -1.3, 1.3); }
+    else { lon -= lookVec.x * 90 * dt; lat = THREE.MathUtils.clamp(lat - lookVec.y * 60 * dt, -85, 85); }
+  }
+  if (mode === 'pano') {
+    const phi = THREE.MathUtils.degToRad(90 - lat), theta = THREE.MathUtils.degToRad(lon + 90);   // +90 puts the centre of the render in front
+    panoCam.lookAt(Math.sin(phi) * Math.sin(theta) * -1, Math.cos(phi), Math.sin(phi) * Math.cos(theta) * -1);
+    return;
+  }
+  if (introTurn > 0 && !renderer.xr.isPresenting) {     // ease round to the whole kitchen after the intro
+    introTurn = Math.max(0, introTurn - dt / 1.1); const k = 1 - Math.exp(-5 * dt); yaw += (YAW_START - yaw) * k; pitch += (-0.12 - pitch) * k;
+  }
+  let mx = 0, mz = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) mz += 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) mz -= 1;
+  if (keys.has('KeyA')) mx -= 1;
+  if (keys.has('KeyD')) mx += 1;
+  if (keys.has('ArrowLeft')) yaw += 1.8 * dt;
+  if (keys.has('ArrowRight')) yaw -= 1.8 * dt;
+  mx += joyVec.x; mz -= joyVec.y;
+  let headingYaw = yaw;
+  if (renderer.xr.isPresenting) {
+    const session = renderer.xr.getSession();
+    for (const src of session.inputSources) {
+      const a = src.gamepad && src.gamepad.axes; if (!a || a.length < 4) continue;
+      if (src.handedness === 'left') { mx += Math.abs(a[2]) > 0.15 ? a[2] : 0; mz -= Math.abs(a[3]) > 0.15 ? a[3] : 0; }
+      if (src.handedness === 'right') {
+        if (Math.abs(a[2]) > 0.7 && snapReady) { snapTurn(-Math.sign(a[2]) * Math.PI / 6); snapReady = false; }
+        if (Math.abs(a[2]) < 0.3) snapReady = true;
+      }
+    }
+    headingYaw = new THREE.Euler().setFromQuaternion(xr.headQ, 'YXZ').y;
+  } else {
+    rig.rotation.set(0, 0, 0);
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  }
+  const len = Math.hypot(mx, mz);
+  if (len > 0.01) {
+    const s = 1.4 * dt / Math.max(1, len);
+    fwd.set(-Math.sin(headingYaw), 0, -Math.cos(headingYaw));
+    right.set(Math.cos(headingYaw), 0, -Math.sin(headingYaw));
+    const px = rig.position.x, pz = rig.position.z;
+    rig.position.addScaledVector(fwd, mz * s).addScaledVector(right, mx * s);
+    if (!renderer.xr.isPresenting) clampRig(px, pz);
+    else {                                   // in VR the head is what must stay clear; leaning over a counter never traps you
+      const dx = rig.position.x - px, dz = rig.position.z - pz, hx = xr.head.x, hz = xr.head.z;
+      if (!blocked(hx, hz) && blocked(hx + dx, hz + dz)) {
+        if (!blocked(hx + dx, hz)) rig.position.z = pz; else if (!blocked(hx, hz + dz)) rig.position.x = px; else { rig.position.x = px; rig.position.z = pz; }
+      }
+    }
+  }
+}
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  update(dt);
+  xr.update(dt);
+  updateMovers(dt);
+  if (mode === 'pano' && !renderer.xr.isPresenting) renderer.render(panoScene, panoCam);
+  else if (mode === 'walk' && quality === 'high' && !renderer.xr.isPresenting) composer.render(dt);
+  else renderer.render(walk, camera);
+});
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  camera.aspect = panoCam.aspect = innerWidth / innerHeight; camera.fov = innerWidth > innerHeight ? 66 : 84;
+  camera.updateProjectionMatrix(); panoCam.updateProjectionMatrix();
+});
+</script>
+
+</body></html>
