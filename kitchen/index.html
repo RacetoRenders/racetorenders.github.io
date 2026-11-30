@@ -157,7 +157,7 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
     <div class="how">
       <div data-dev="desktop"><b>Computer</b><span>Drag to look. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys to walk. Drag a front to open it.</span></div>
       <div data-dev="phone"><b>Phone</b><span>Drag to look. Right pad to walk. Tap a drawer or door to open it. In Chrome on Android, <b>Walk with phone</b> lets you walk for real.</span></div>
-      <div data-dev="vr"><b>Quest 3</b><span>Open this page in the Quest Browser and choose Enter VR. Put the controllers down: pinch or grip a handle to pull it, pinch at the floor to move, touch the panel to change finishes.</span></div>
+      <div data-dev="vr"><b>Quest 3</b><span>Open this page in the Quest Browser and choose Enter VR. Put the controllers down: pinch or grip a handle to pull it. To move, point at the floor with your index finger and close your hand (or flick it). Touch the panel to change finishes.</span></div>
     </div>
     <div class="go"><button id="introGo" class="solid">Walk in</button><span id="introLoad">Loading the kitchen…</span></div>
   </div>
@@ -1039,8 +1039,9 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix(); panoCam.updateProjectionMatrix();
 });
 </script>
+<script>if (/(^|\.)racetorenders\.com$/.test(location.hostname)) addEventListener("DOMContentLoaded", () => { document.getElementById("r2r-back").hidden = false; });</script>
+<!-- r2r-back --><a href="../" id="r2r-back" hidden style="position:fixed;z-index:2147483000;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(21,23,28,.85);color:#fff;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap">&larr; Race to Renders</a><!-- r2r-back -->
 
-<!-- r2r-back --><a href="../" id="r2r-back" style="position:fixed;z-index:2147483000;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(21,23,28,.85);color:#fff;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap">&larr; Race to Renders</a><!-- r2r-back -->
 <!-- r2r-offline -->
 <style>
 #r2rOffline{border:1px solid rgba(236,230,218,.16);background:rgba(0,0,0,.25);padding:9px 14px}

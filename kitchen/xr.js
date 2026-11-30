@@ -2,6 +2,7 @@
 // with controllers as a fallback. All motion goes through the page's own moveTo(), so the collision limits are the same.
 import * as THREE from 'three';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const BRASS = 0xc9a56a;
 const PINCH_ON = 0.018, PINCH_OFF = 0.034;        // thumb tip to index tip, metres (hysteresis)
@@ -27,8 +28,32 @@ export function initXR(k) {
     } catch (e) {}
   }
 
+  const newPoint = () => ({ on: false, t: 0, o: V(), d: V(), fresh: true, hist: [], prev: V(), hasPrev: false, fast: 0, arm: null, cool: 0 });
+
   // ---------- input slots ----------
-  const factory = new XRHandModelFactory();
+  // Skinned hands (WebXR input profiles' generic hand). If a file can't load, that hand falls back to spheres and bones.
+  const HAND_PATH = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/';
+  const balls = new XRHandModelFactory();
+  const skinMat = () => {
+    const m = new THREE.MeshStandardMaterial({ color: 0xc4a189, roughness: 0.72, metalness: 0, envMapIntensity: 0.55, transparent: true, opacity: 1 });
+    m.onBeforeCompile = sh => {                                      // a cheap warm glow toward the edges, as if light came through the skin
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float rim = 1.0 - abs( dot( normalize( vViewPosition ), normal ) ); totalEmissiveRadiance += vec3( 0.13, 0.042, 0.026 ) * rim * rim;`);
+    };
+    return m;
+  };
+  function loadSkin(s) {
+    const L = new GLTFLoader();
+    return { load(name, done) { L.load(HAND_PATH + name, g => { try { done(g); s.skin = s.model.getObjectByProperty('type', 'SkinnedMesh');
+        s.skin.material = s.skinMat = skinMat(); s.skin.castShadow = s.skin.receiveShadow = false; s.skin.renderOrder = 2;
+        const pre = new THREE.SkinnedMesh(s.skin.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })); pre.bind(s.skin.skeleton, s.skin.bindMatrix); pre.frustumCulled = false; pre.renderOrder = 1;
+        s.skin.parent.add(pre); s.handKind = 'mesh'; } catch (e) { fallback(s, e); } }, undefined, e => fallback(s, e)); } };       // depth first, so a see-through hand doesn't show its own inside
+  }
+  function fallback(s, e) {
+    if (s.handKind === 'spheres') return; console.warn('hand model failed, using spheres', e); s.handKind = 'spheres'; s.model.visible = false;
+    s.model = balls.createHandModel(s.hand, 'spheres'); s.hand.add(s.model); if (s.src) s.hand.dispatchEvent({ type: 'connected', data: s.src });
+    setTimeout(() => { const hm = s.model.motionController?.handMesh; if (hm) hm.material = handMat; }, 0);
+  }
   const FINGERS = ['index-finger', 'middle-finger', 'ring-finger', 'pinky-finger'];
   const BONES = [['wrist', 'thumb-metacarpal'], ['thumb-metacarpal', 'thumb-phalanx-proximal'], ['thumb-phalanx-proximal', 'thumb-phalanx-distal'], ['thumb-phalanx-distal', 'thumb-tip']];
   for (const f of FINGERS) BONES.push(['wrist', f + '-metacarpal'], [f + '-metacarpal', f + '-phalanx-proximal'], [f + '-phalanx-proximal', f + '-phalanx-intermediate'],
@@ -39,7 +64,6 @@ export function initXR(k) {
   const slots = [0, 1].map(i => {
     const ctrl = renderer.xr.getController(i), grip = renderer.xr.getControllerGrip(i), hand = renderer.xr.getHand(i);
     rig.add(ctrl, grip, hand);
-    const model = factory.createHandModel(hand, 'spheres'); hand.add(model);
     const bones = new THREE.InstancedMesh(boneGeo, handMat, BONES.length); bones.frustumCulled = false; bones.count = 0; hand.add(bones);
     const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.08, 4, 10), new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.5 }));
     body.rotation.x = Math.PI / 2; body.visible = false; grip.add(body);
@@ -48,11 +72,11 @@ export function initXR(k) {
     line.visible = false; ctrl.add(line);
     const hl = new THREE.Mesh(hlGeo, new THREE.MeshBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
     hl.visible = false; scene.add(hl);
-    const s = { i, ctrl, grip, hand, model, bones, body, line, hl, src: null, isHand: false, pinch: false, fist: false, near: null, grab: null, tele: null,
-                pokeZ: 1, pokeArmed: true, poking: false, point: V(), tip: V(), dist: 1 };
+    const s = { i, ctrl, grip, hand, model: null, bones, handKind: 'loading', skin: null, skinMat: null, body, line, hl, src: null, isHand: false, pinch: false, fist: false, near: null, grab: null, tele: null,
+                pt: newPoint(), pokeZ: 1, pokeArmed: true, poking: false, point: V(), tip: V(), dist: 1 };
+    s.model = new XRHandModelFactory(loadSkin(s)).createHandModel(hand, 'mesh'); hand.add(s.model);
     ctrl.addEventListener('connected', e => {
       s.src = e.data; s.isHand = !!e.data.hand; body.visible = !s.isHand && !ar;
-      setTimeout(() => { const hm = model.motionController?.handMesh; if (hm) hm.material = handMat; }, 0);
     });
     ctrl.addEventListener('disconnected', () => { drop(s); s.tele = null; s.src = null; s.near = null; s.pinch = s.fist = false; body.visible = line.visible = hl.visible = false; });
     ctrl.addEventListener('selectstart', () => onSelect(s, 'select')); ctrl.addEventListener('selectend', () => onSelectEnd(s, 'select'));
@@ -90,7 +114,7 @@ export function initXR(k) {
     }
     if (s.grab?.mode === 'pinch') { th.getWorldPosition(_a); s.point.copy(_a).add(s.tip).multiplyScalar(0.5); }
     else if (s.grab?.mode === 'fist' && palm?.visible) palm.getWorldPosition(s.point);
-    updateBones(s);
+    if (s.handKind === 'spheres') updateBones(s); else s.bones.count = 0;
     return true;
   }
 
@@ -176,7 +200,7 @@ export function initXR(k) {
     m.coast = THREE.MathUtils.clamp(g.vel, -3, 3); if (m.u < 0.12 && m.coast < 0.3) m.coast = -0.3;
   }
   function onSelect(s, btn) {
-    if (ar || s.grab || s.tele) return;
+    if (ar || s.grab || s.tele || pointing(s)) return;
     s.btn = btn;
     if (s.poking) return;
     if (!s.isHand) { s.grip.getWorldPosition(s.point); const n = nearest(s.point); if (n && n.d < 0.10) return startNear(s, n); }
@@ -200,9 +224,8 @@ export function initXR(k) {
   arc.frustumCulled = false; arc.visible = false; scene.add(arc);
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.16, 0.2, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: BRASS, transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false }));
   ring.add(new THREE.Mesh(new THREE.CircleGeometry(0.05, 24).rotateX(-Math.PI / 2), ring.material)); ring.visible = false; scene.add(ring);
-  function aimTeleport(s) {
-    const t = s.tele; s.ctrl.getWorldPosition(_a); _b.set(0, 0, -1).applyQuaternion(s.ctrl.getWorldQuaternion(_q)).multiplyScalar(5.2);
-    let hit = false, n = 0; _c.copy(_a);
+  function arcFrom(o, d) {                                            // draws the arc and ring; returns where it lands and whether you can stand there
+    let hit = false, n = 0; _c.copy(o); _b.copy(d).multiplyScalar(5.2);
     for (; n < ARC; n++) {
       arcPos.set([_c.x, _c.y, _c.z], n * 3);
       if (hit) break;
@@ -212,9 +235,72 @@ export function initXR(k) {
     }
     for (let j = n + 1; j < ARC; j++) arcPos.set([_c.x, _c.y, _c.z], j * 3);
     arc.geometry.attributes.position.needsUpdate = true;
-    t.ok = hit && !k.blocked(_c.x, _c.z); t.at.copy(_c);
-    const col = t.ok ? BRASS : 0xb0483a; arc.material.color.set(col); ring.material.color.set(col);
+    const ok = hit && !k.blocked(_c.x, _c.z), col = ok ? BRASS : 0xb0483a; arc.material.color.set(col); ring.material.color.set(col);
     arc.visible = true; ring.visible = hit; ring.position.copy(_c);
+    return { ok, at: _c.clone() };
+  }
+  function aimTeleport(s) {
+    s.ctrl.getWorldPosition(_a); const r = arcFrom(_a.clone(), new THREE.Vector3(0, 0, -1).applyQuaternion(s.ctrl.getWorldQuaternion(_q)));
+    s.tele.ok = r.ok; s.tele.at.copy(r.at);
+  }
+
+  // ---------- point to go: index out, the rest curled, then close the hand (or flick) ----------
+  const PT = { HOLD: 150, BACK: 180, ARM: 450, COOL: 700, FLICK: 1.5, FLICK_MAX: 12 };
+  const pointing = s => s.pt.on || !!s.pt.arm || performance.now() < s.pt.cool;
+  const jw = (s, n, out) => { const j = s.hand.joints[n]; return j && j.visible ? j.getWorldPosition(out) : null; };
+  const p1 = V(), p2 = V(), p3 = V(), p4 = V(), p5 = V();
+  function fingerRatio(s, f) {                                        // knuckle-to-tip distance over the finger's length: 1 straight, about 0.4 curled
+    const a = jw(s, f + '-phalanx-proximal', p1), b = jw(s, f + '-phalanx-intermediate', p2), c = jw(s, f + '-phalanx-distal', p3), t = jw(s, f + '-tip', p4);
+    return a && b && c && t ? a.distanceTo(t) / Math.max(1e-4, a.distanceTo(b) + b.distanceTo(c) + c.distanceTo(t)) : -1;
+  }
+  function pointPose(s, was) {                                        // { index: straight, curl: the other three are folded }
+    const rs = ['middle-finger', 'ring-finger', 'pinky-finger'].map(f => fingerRatio(s, f)), ri = fingerRatio(s, 'index-finger'); if (ri < 0 || rs.some(r => r < 0)) return null;
+    const curl = Math.max(...rs) < (was ? 0.84 : 0.76);
+    const m = jw(s, 'index-finger-metacarpal', p5), a = jw(s, 'index-finger-phalanx-proximal', p1), t = jw(s, 'index-finger-tip', p4);
+    const line = m && a && t ? _a.copy(a).sub(m).normalize().dot(_b.copy(t).sub(a).normalize()) : 0;
+    return { index: ri > (was ? 0.86 : 0.93) && line > (was ? 0.35 : 0.55), curl, ri };
+  }
+  function resetPoint(s) { const p = s.pt; p.on = false; p.t = 0; p.arm = null; p.hist.length = 0; p.fresh = true; p.fast = 0; p.hasPrev = false; }
+  function onPanel(o, d) {
+    if (!panel.visible) return false; panel.updateWorldMatrix(true, false); const inv = new THREE.Matrix4().copy(panel.matrixWorld).invert(), lo = o.clone().applyMatrix4(inv), ld = d.clone().transformDirection(inv);
+    if (ld.z >= -1e-4 || lo.z <= 0) return false; const t = -lo.z / ld.z; return t < 0.7 && Math.abs(lo.x + ld.x * t) < PW / 2 + 0.04 && Math.abs(lo.y + ld.y * t) < PH / 2 + 0.04;
+  }
+  function targetAt(p, t) { let r = null; for (const h of p.hist) if (h.t <= t) r = h; return r || p.hist[0] || null; }
+  function commit(s, target) {
+    const p = s.pt; resetPoint(s); p.cool = performance.now() + PT.COOL; s.wasClosed = true; s.reachT = 0;
+    if (!target || !target.ok) { tick(220, 0.05); return; }
+    teleport(target.at); for (const q of slots) { q.pt.hist.length = 0; q.pt.fresh = true; q.pt.hasPrev = false; }
+  }
+  function updatePoint(s, dt) {
+    const p = s.pt, now = performance.now();
+    if (!s.isHand || !s.tipOk || s.grab || s.tele || s.poking || (s.near && (s.near.inReach || s.near.d < 0.10)) || now < p.cool) { resetPoint(s); return; }
+    const q = pointPose(s, p.on); if (!q) { resetPoint(s); return; }
+    if (p.arm) {                                                      // the index has started to close: wait for the pinch or fist, then go to where it was pointing
+      if (s.pinch || q.ri < 0.62) return commit(s, p.arm.target);          // (s.fist ignores the index, so a pointing hand counts as one)
+      if (!q.curl || now - p.arm.t > PT.ARM) { resetPoint(s); return; }
+      if (q.index) { p.arm = null; } else { if (p.arm.target) { ring.visible = true; ring.position.copy(p.arm.target.at); } return; }
+    }
+    const good = q.index && q.curl;
+    if (!p.on) {
+      if (!good || s.pinch) { p.t = 0; p.hasPrev = false; return; }
+      p.t += dt * 1000; if (p.t < PT.HOLD) return;
+      p.on = true; p.fresh = true; p.hist.length = 0; p.fast = 0; p.hasPrev = false; tick(1100, 0.03);
+    }
+    if (s.pinch) return commit(s, targetAt(p, now - PT.BACK));
+    if (!good) {
+      if (q.curl && !q.index) { p.on = false; p.t = 0; p.arm = { t: now, target: targetAt(p, now - PT.BACK) }; return; }
+      resetPoint(s); return;
+    }
+    // flick: fingertip speed in the play space, so walking with the thumbstick doesn't count
+    const tipL = s.hand.joints['index-finger-tip'].position;
+    if (p.hasPrev && dt > 0) { const v = tipL.distanceTo(p.prev) / dt; p.fast = v > PT.FLICK && v < PT.FLICK_MAX ? p.fast + 1 : 0; if (p.fast === 1) p.flickT = now; }
+    p.prev.copy(tipL); p.hasPrev = true;
+    if (p.fast >= 2) return commit(s, targetAt(p, p.flickT - PT.BACK));
+    // aim along the finger, smoothed
+    jw(s, 'index-finger-tip', p4); jw(s, 'index-finger-phalanx-proximal', p1); _a.copy(p4).sub(p1).normalize(); const a = p.fresh ? 1 : 1 - Math.exp(-dt / 0.06);
+    p.o.lerp(p4, a); p.d.lerp(_a, a).normalize(); p.fresh = false;
+    if (onPanel(p.o, p.d)) { p.hist.length = 0; return; }
+    const r = arcFrom(p.o, p.d); p.hist.push({ t: now, ok: r.ok, at: r.at }); while (p.hist.length && now - p.hist[0].t > 800) p.hist.shift();
   }
   function teleport(at) {
     rig.position.x += at.x - head.x; rig.position.z += at.z - head.z; tick(600, 0.05);
@@ -310,7 +396,7 @@ export function initXR(k) {
     placeT = performance.now();
   });
   renderer.xr.addEventListener('sessionend', () => {
-    slots.forEach(s => { drop(s); s.tele = null; s.hl.visible = s.line.visible = false; }); arc.visible = ring.visible = panel.visible = false;
+    slots.forEach(s => { drop(s); s.tele = null; resetPoint(s); s.pt.cool = 0; s.hl.visible = s.line.visible = false; }); arc.visible = ring.visible = panel.visible = false;
     backdrop.visible = false; rays.forEach(r => release(r, true)); rays.clear(); rig.position.y = 0; ar = false;
     glass.forEach(([m, t, tr, o]) => { m.transmission = t; m.transparent = tr; m.opacity = o; m.needsUpdate = true; });
     rig.rotation.set(0, 0, 0); k.leave(saved);
@@ -323,7 +409,7 @@ export function initXR(k) {
     rig.updateMatrixWorld(); head.setFromMatrixPosition(camera.matrixWorld); camera.getWorldQuaternion(headQ);
     if (ar) return updateAR(dt);
     if (placeT && performance.now() - placeT > 400) { placeT = 0; panelPlaced = false; rig.position.x += k.start.x - head.x; rig.position.z += k.start.z - head.z; head.x = k.start.x; head.z = k.start.z; }      // once the head pose has settled
-    if (!arcBusy()) arc.visible = ring.visible = false;
+    if (!slots.some(s => s.tele)) arc.visible = ring.visible = false;
     for (const s of slots) s.tipOk = s.src && s.isHand ? readHand(s) : (s.src && s.grip.getWorldPosition(s.point), false);
     updatePanel();
     for (const s of slots) {
@@ -340,9 +426,11 @@ export function initXR(k) {
         if (s.grab) s.tele = null;
       }
       if (s.grab && ok) updateGrab(s, dt);
+      updatePoint(s, dt);
       highlight(s, s.near, s.grab?.n);
+      if (s.skinMat) { const want = s.grab ? 0.6 : s.near ? THREE.MathUtils.clamp(0.6 + (s.near.d - 0.05) * 5, 0.6, 1) : 1; s.skinMat.opacity += (want - s.skinMat.opacity) * Math.min(1, dt * 10); }   // see the handle through the hand
       if (s.tele) aimTeleport(s);
-      const showRay = !s.grab && !s.tele && !s.poking && !(s.near && s.near.d < 0.12);
+      const showRay = !s.grab && !s.tele && !s.poking && !s.pt.on && !s.pt.arm && !(s.near && s.near.d < 0.12);
       s.line.visible = showRay; s.line.scale.z = s.isHand ? 0.35 : 1.5;
     }
     stat.n++; stat.t += dt;
@@ -399,8 +487,7 @@ export function initXR(k) {
     for (const [src, g] of rays) { const r = rayOf(frame, src); if (r) rayMove(g, r, dt); }
     k.arInside(k.blocked(head.x, head.z));
   }
-  const arcBusy = () => slots.some(s => s.tele);
-  window.__xr = { slots, panel, buttons, nearest, stat };            // for scripted tests
+  window.__xr = { slots, panel, buttons, nearest, stat, ring, arc, pointPose, fallback };            // for scripted tests
   return { update, head, headQ, held, placeAt, rays, spot: () => arSpot, setAR(v) { ar = v; } };
 }
 
