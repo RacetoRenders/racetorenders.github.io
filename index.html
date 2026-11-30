@@ -243,8 +243,8 @@ dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#
       <figure class="viewport" style="margin:0">
         <div class="stage" id="finishStage">
           <img class="on" data-finish="sand" src="images/kitchen-sand.jpg" alt="Kitchen render with sand-coloured base cabinets, white uppers and a travertine counter on the peninsula" fetchpriority="high">
-          <img data-finish="oak" src="images/kitchen-oak.jpg" alt="The same kitchen with natural oak base cabinets and a white stone counter">
           <img data-finish="charcoal" src="images/kitchen-charcoal-island.jpg" alt="The kitchen with charcoal base cabinets and a freestanding island instead of the peninsula">
+          <img data-finish="oak" src="images/kitchen-oak.jpg" alt="The same kitchen with natural oak base cabinets and a white stone counter">
           <div class="vp-bar"><span>Viewport · European kitchen</span><em id="finishName">Finish: Sand</em></div>
           <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
           <svg class="gizmo" viewBox="0 0 46 46" aria-hidden="true">
@@ -257,8 +257,8 @@ dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#
         <figcaption class="finishes" role="group" aria-label="Switch kitchen option">
           <span class="label">Try an option</span>
           <button class="swatch" type="button" data-finish="sand" aria-pressed="true"><i style="background:#CDBDA6"></i>Sand</button>
-          <button class="swatch" type="button" data-finish="oak" aria-pressed="false"><i style="background:#C9A06B"></i>Natural oak</button>
           <button class="swatch" type="button" data-finish="charcoal" aria-pressed="false"><i style="background:#2E3033"></i>Charcoal island</button>
+          <button class="swatch" type="button" data-finish="oak" aria-pressed="false"><i style="background:#C9A06B"></i>Natural oak</button>
         </figcaption>
       </figure>
     </div>
@@ -319,8 +319,8 @@ dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#
           <div class="main" data-full="images/kitchen-sand.jpg" data-cap="European kitchen · sand finish"><img src="images/kitchen-sand.jpg" alt="European kitchen remodel with sand base cabinets and a stone peninsula" loading="lazy"><button type="button" class="nav prev" aria-label="Previous picture">‹</button><button type="button" class="nav next" aria-label="Next picture">›</button><button type="button" class="expand" aria-label="View larger">⤢</button><span class="count"></span></div>
           <div class="thumbs">
             <button type="button" data-full="images/kitchen-peninsula.jpg" data-cap="European kitchen · peninsula seating"><img src="images/kitchen-peninsula.jpg" alt="Peninsula with oak stools" loading="lazy"></button>
-            <button type="button" data-full="images/kitchen-oak.jpg" data-cap="European kitchen · natural oak option"><img src="images/kitchen-oak.jpg" alt="Oak cabinet option" loading="lazy"></button>
             <button type="button" data-full="images/kitchen-charcoal-island.jpg" data-cap="European kitchen · charcoal with an island"><img src="images/kitchen-charcoal-island.jpg" alt="Charcoal cabinets with a freestanding island" loading="lazy"></button>
+            <button type="button" data-full="images/kitchen-oak.jpg" data-cap="European kitchen · natural oak option"><img src="images/kitchen-oak.jpg" alt="Oak cabinet option" loading="lazy"></button>
           </div>
         </div>
         <div class="demo-copy">
@@ -445,7 +445,7 @@ document.querySelectorAll(".demo").forEach(d=>{
 });
 
 // finish switcher, with the headlines and finishes rotating together until the visitor picks a finish
-const names={sand:"Sand",oak:"Natural oak",charcoal:"Charcoal island"}, order=["sand","oak","charcoal"];
+const names={sand:"Sand",oak:"Natural oak",charcoal:"Charcoal island"}, order=["sand","charcoal","oak"];
 function showFinish(f){
   document.querySelectorAll("#finishStage img").forEach(i=>i.classList.toggle("on",i.dataset.finish===f));
   document.querySelectorAll(".swatch").forEach(s=>s.setAttribute("aria-pressed",String(s.dataset.finish===f)));
