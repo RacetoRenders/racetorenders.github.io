@@ -15,6 +15,7 @@ export function initXR(k) {
   const V = () => new THREE.Vector3();
   const head = V(), headQ = new THREE.Quaternion(), _a = V(), _b = V(), _c = V(), _d = V(), _m = new THREE.Matrix4();
   const inXR = () => renderer.xr.isPresenting;
+  let ar = false, arSpot = null;                    // phone walking (immersive-ar): screen rays instead of hands, controllers and the panel
 
   // ---------- small click sound ----------
   let ac = null;
@@ -50,7 +51,7 @@ export function initXR(k) {
     const s = { i, ctrl, grip, hand, model, bones, body, line, hl, src: null, isHand: false, pinch: false, fist: false, near: null, grab: null, tele: null,
                 pokeZ: 1, pokeArmed: true, poking: false, point: V(), tip: V(), dist: 1 };
     ctrl.addEventListener('connected', e => {
-      s.src = e.data; s.isHand = !!e.data.hand; body.visible = !s.isHand;
+      s.src = e.data; s.isHand = !!e.data.hand; body.visible = !s.isHand && !ar;
       setTimeout(() => { const hm = model.motionController?.handMesh; if (hm) hm.material = handMat; }, 0);
     });
     ctrl.addEventListener('disconnected', () => { drop(s); s.tele = null; s.src = null; s.near = null; s.pinch = s.fist = false; body.visible = line.visible = hl.visible = false; });
@@ -175,7 +176,7 @@ export function initXR(k) {
     m.coast = THREE.MathUtils.clamp(g.vel, -3, 3); if (m.u < 0.12 && m.coast < 0.3) m.coast = -0.3;
   }
   function onSelect(s, btn) {
-    if (s.grab || s.tele) return;
+    if (ar || s.grab || s.tele) return;
     s.btn = btn;
     if (s.poking) return;
     if (!s.isHand) { s.grip.getWorldPosition(s.point); const n = nearest(s.point); if (n && n.d < 0.10) return startNear(s, n); }
@@ -187,6 +188,7 @@ export function initXR(k) {
     s.tele = { t0: performance.now(), ok: false, at: V() };
   }
   function onSelectEnd(s, btn) {
+    if (ar) return;
     if (s.btn && btn !== s.btn) return;      // the other button was the one holding
     if (s.grab && (s.grab.kind === 'far' || !s.isHand)) drop(s);
     if (s.tele) { const t = s.tele; s.tele = null; if (t.ok && performance.now() - t.t0 > 120) teleport(t.at); }
@@ -303,11 +305,13 @@ export function initXR(k) {
     if (want) ses.updateTargetFrameRate?.(want).catch(() => {});
     glass.length = 0;                                                // transmission would draw the room twice: use plain clear glass in VR
     scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.transmission > 0) { glass.push([m, m.transmission, m.transparent, m.opacity]); m.transmission = 0; m.transparent = true; m.opacity = 0.12; m.needsUpdate = true; } });
-    panelPlaced = false; panel.visible = true; collapsed = false; stat.n = stat.t = 0; stat.slow = 0; stat.target = want; draw();
+    if (ar) { backdrop.visible = true; ses.addEventListener('selectstart', rayDown); ses.addEventListener('selectend', rayUp); slots.forEach(s => { s.body.visible = s.line.visible = false; }); }
+    panelPlaced = false; panel.visible = !ar; collapsed = false; stat.n = stat.t = 0; stat.slow = 0; stat.target = want; draw();
     placeT = performance.now();
   });
   renderer.xr.addEventListener('sessionend', () => {
     slots.forEach(s => { drop(s); s.tele = null; s.hl.visible = s.line.visible = false; }); arc.visible = ring.visible = panel.visible = false;
+    backdrop.visible = false; rays.forEach(r => release(r, true)); rays.clear(); rig.position.y = 0; ar = false;
     glass.forEach(([m, t, tr, o]) => { m.transmission = t; m.transparent = tr; m.opacity = o; m.needsUpdate = true; });
     rig.rotation.set(0, 0, 0); k.leave(saved);
   });
@@ -317,6 +321,7 @@ export function initXR(k) {
   function update(dt) {
     if (!inXR()) return;
     rig.updateMatrixWorld(); head.setFromMatrixPosition(camera.matrixWorld); camera.getWorldQuaternion(headQ);
+    if (ar) return updateAR(dt);
     if (placeT && performance.now() - placeT > 400) { placeT = 0; panelPlaced = false; rig.position.x += k.start.x - head.x; rig.position.z += k.start.z - head.z; head.x = k.start.x; head.z = k.start.z; }      // once the head pose has settled
     if (!arcBusy()) arc.visible = ring.visible = false;
     for (const s of slots) s.tipOk = s.src && s.isHand ? readHand(s) : (s.src && s.grip.getWorldPosition(s.point), false);
@@ -348,9 +353,55 @@ export function initXR(k) {
       if (panel.visible && !collapsed && Math.abs(fps - was) > 2) draw();
     }
   }
+  // ---------- phone walking: an opaque room over the camera, moved by the phone's own tracking, parts pulled by touch ----------
+  // three.js clears to transparent over a camera feed, so a dark sphere round the head hides it wherever there is no geometry.
+  const backdrop = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 12), new THREE.MeshBasicMaterial({ color: 0x1d1f22, side: THREE.BackSide, depthWrite: false, depthTest: false, toneMapped: false }));
+  backdrop.renderOrder = -1000; backdrop.frustumCulled = false; backdrop.visible = false; scene.add(backdrop);
+  const rays = new Map(), rayM = new THREE.Matrix4();               // input source -> the part it is pulling
+  function rayOf(frame, src) {
+    const pose = frame && frame.getPose(src.targetRaySpace, renderer.xr.getReferenceSpace()); if (!pose) return null;
+    rig.updateMatrixWorld(); rayM.fromArray(pose.transform.matrix).premultiply(rig.matrixWorld);
+    return { o: new THREE.Vector3().setFromMatrixPosition(rayM), d: new THREE.Vector3(0, 0, -1).transformDirection(rayM) };
+  }
+  function rayDown(e) {
+    const r = rayOf(e.frame, e.inputSource); if (!r) return;
+    const h = k.hitMover(r.o, r.d); if (!h || held.has(h.m) || h.point.distanceTo(r.o) > 4) return;
+    const g = k.grabStart(h); Object.assign(g, { src: e.inputSource, d0: r.d.clone(), o0: r.o.clone(), u0: h.m.u, t0: performance.now(), drag: false, vel: 0 });
+    held.add(h.m); rays.set(e.inputSource, g);
+  }
+  function rayUp(e) { const g = rays.get(e.inputSource); if (g) { rays.delete(e.inputSource); release(g); } }
+  function release(g, quiet) {
+    const m = g.m; held.delete(m);
+    if (!g.drag) { if (!quiet) k.toggle(m); return; }                 // a tap opens or closes it
+    if (m.kind === 'spin') { m.from = m.t = m.u; m.target = Math.round(m.u * 4) / 4; return; }
+    m.coast = THREE.MathUtils.clamp(g.vel, -3, 3); if (m.u < 0.12 && m.coast < 0.3) m.coast = -0.3;
+  }
+  function rayMove(g, r, dt) {
+    if (!g.drag && (g.d0.angleTo(r.d) > 0.02 || g.o0.distanceTo(r.o) > 0.05)) { g.drag = true; tick(900, 0.06); }
+    if (!g.drag) return;
+    const m = g.m, lo = m.kind === 'spin' ? -1 : 0, dist = u => { _a.copy(k.pointAt(g, u)).sub(r.o); const t = Math.max(0, _a.dot(r.d)); return _a.addScaledVector(r.d, -t).lengthSq(); };
+    let best = m.u, bd = dist(m.u), a = Math.max(lo, m.u - 0.3), b = Math.min(1, m.u + 0.3);
+    for (let pass = 0; pass < 2; pass++) { const w = (b - a) / 24; let c = best; for (let i = 0; i <= 24; i++) { const u = a + w * i, f = dist(u); if (f < bd) { bd = f; c = u; } } best = c; a = Math.max(lo, best - w); b = Math.min(1, best + w); }
+    const before = m.u; if (best < before) m.blocked = null;
+    const hit = stepTo(m, best); if (hit && !g.bumped) tick(260, 0.09); g.bumped = hit;
+    g.vel = 0.7 * g.vel + 0.3 * ((m.u - before) / Math.max(dt, 0.004)); m.t = m.target = m.from = m.u;
+  }
+  function placeAt(spot) {                                            // stand at a spot in plan, facing its way
+    if (!spot) return;
+    const a = spot.yaw - new THREE.Euler().setFromQuaternion(headQ, 'YXZ').y, dx = rig.position.x - head.x, dz = rig.position.z - head.z, c = Math.cos(a), sn = Math.sin(a);
+    rig.position.x = spot.x + dx * c + dz * sn; rig.position.z = spot.z - dx * sn + dz * c; rig.rotation.y += a;
+    head.x = spot.x; head.z = spot.z; arSpot = spot;
+  }
+  function updateAR(dt) {
+    backdrop.position.copy(head);
+    if (placeT && performance.now() - placeT > 400) { placeT = 0; placeAt(k.arStart()); }   // once the pose has settled
+    const frame = renderer.xr.getFrame();
+    for (const [src, g] of rays) { const r = rayOf(frame, src); if (r) rayMove(g, r, dt); }
+    k.arInside(k.blocked(head.x, head.z));
+  }
   const arcBusy = () => slots.some(s => s.tele);
   window.__xr = { slots, panel, buttons, nearest, stat };            // for scripted tests
-  return { update, head, headQ, held };
+  return { update, head, headQ, held, placeAt, rays, spot: () => arSpot, setAR(v) { ar = v; } };
 }
 
 // Enter VR button: says plainly when the page that hosts this one does not allow VR.
@@ -376,4 +427,36 @@ export async function vrButton(renderer, slot, onStatus) {
       await renderer.xr.setSession(ses); b.textContent = 'Leave VR';
     } catch (e) { try { ses?.end(); } catch (_) {} ses = null; const denied = e.name === 'SecurityError'; say(denied ? 'blocked' : 'ready', denied ? 'VR blocked here' : 'Enter VR', denied ? 'VR is blocked by the site showing this page.' : 'VR could not start: ' + e.message); }
   };
+}
+
+// "Walk with phone": WebXR immersive-ar (Chrome on Android with ARCore). Shown only where the browser says it can start.
+export async function arButton(renderer, b, ui, xr, onStatus) {
+  const say = (code, msg) => { b.hidden = code !== 'ready'; b.title = msg; onStatus(code, msg); };
+  b.hidden = true;
+  if (/OculusBrowser|Quest/i.test(navigator.userAgent)) return say('none', '');        // headsets have Enter VR
+  if (!navigator.xr) return say('none', 'Walking with the phone needs Chrome on Android.');
+  let allowed = null; try { const p = document.permissionsPolicy || document.featurePolicy; allowed = p ? p.allowsFeature('xr-spatial-tracking') : null; } catch (e) {}
+  if (allowed === false) return say('blocked', 'Walking with the phone is blocked by the site showing this page.');
+  let ok = false;
+  try { ok = await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { return say('blocked', 'Walking with the phone is blocked by the site showing this page (' + (e.name || 'error') + ').'); }
+  if (!ok) return say('none', 'Walking with the phone needs Chrome on Android with ARCore.');
+  if (!window.__kitchenLoaded) await new Promise(r => document.addEventListener('kitchen-ready', r, { once: true }));
+  say('ready', 'Walk with phone is available on this device.');
+  let ses = null;
+  const start = async () => {
+    const opts = { optionalFeatures: ['dom-overlay'], domOverlay: { root: ui.root } };
+    let space = 'local-floor';
+    try { ses = await navigator.xr.requestSession('immersive-ar', { ...opts, requiredFeatures: ['local-floor'] }); }
+    catch (e) { if (e.name === 'SecurityError') throw e; space = 'local'; ses = await navigator.xr.requestSession('immersive-ar', opts); }
+    renderer.xr.setReferenceSpaceType(space); xr.setAR(true);
+    ses.addEventListener('end', () => { ses = null; b.textContent = 'Walk with phone'; ui.root.hidden = true; renderer.xr.setReferenceSpaceType('local-floor'); });
+    try { await renderer.xr.setSession(ses); } catch (e) { xr.setAR(false); ses.end().catch(() => {}); throw e; }
+    if (space === 'local') ui.setHeight(1.5);
+    ui.root.hidden = false; b.textContent = 'Leave';
+  };
+  b.onclick = async () => {
+    if (ses) { ses.end(); return; }
+    try { await start(); } catch (e) { ses = null; xr.setAR(false); ui.root.hidden = true; say(e.name === 'SecurityError' ? 'blocked' : 'ready', e.name === 'SecurityError' ? 'Walking with the phone is blocked by the site showing this page.' : 'Walk with phone could not start: ' + e.message); }
+  };
+  ui.leave.onclick = () => ses && ses.end();
 }

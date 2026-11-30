@@ -81,6 +81,11 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
   width:116px;height:116px;border-radius:50%;border:1px dashed var(--line);background:rgba(24,26,29,.35);touch-action:none}
 #lookPad i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid var(--offwhite);opacity:.8}
 #lookPad span,#joy span{position:absolute;left:50%;transform:translateX(-50%);top:-28px;padding:4px 10px;border-radius:999px;background:rgba(24,26,29,.72);font-size:.75rem;line-height:1;color:var(--offwhite)}
+#ar{position:fixed;inset:0;z-index:9;pointer-events:none;color:var(--offwhite)}
+#arMsg{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:var(--panel);font-size:.8rem;max-width:90%;text-align:center}
+#arMsg.warn{background:#8a3f36}
+.arRow{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto}
+.arRow .outline,.arRow select{background:var(--panel);padding:11px 14px;font:500 .85rem var(--body);color:var(--offwhite);border:1px solid var(--line);border-radius:999px}
 #motionBtn{position:fixed;z-index:4;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 184px);background:var(--panel);border:1px solid var(--line)}
 
 #joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--brass);opacity:.9}
@@ -108,6 +113,7 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
   <div class="spacer"></div>
   <button id="finBtn" class="outline" aria-expanded="false" aria-controls="finishes">Colours &amp; sink</button>
   <button id="helpBtn" class="outline" aria-expanded="false" aria-controls="help">Help</button>
+  <button id="arBtn" class="outline" hidden>Walk with phone</button>
   <div id="vrSlot"></div>
 </div>
 
@@ -140,6 +146,7 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
   <div class="row"><span>Graphics</span>
     <div class="seg" id="qualityBtns" role="group" aria-label="Graphics quality"><button data-q="high" aria-pressed="true">High</button><button data-q="low" aria-pressed="false">Low</button></div></div>
   <p class="note" id="vrStatus"></p>
+  <p class="note" id="arStatus"></p>
   <p class="note">Still assumed: the peninsula length (to 132″ from the back wall), the dining room depth and far wall, the ceiling at 90″, the soffit underside at 78″, and the window position. Sizes will shift once these are measured.</p>
 </div>
 
@@ -149,7 +156,7 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
     <p class="lede">A full-size kitchen you can walk through before it is built. Open the drawers, change the finishes, and step inside in VR.</p>
     <div class="how">
       <div data-dev="desktop"><b>Computer</b><span>Drag to look. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys to walk. Drag a front to open it.</span></div>
-      <div data-dev="phone"><b>Phone</b><span>Drag to look. Right pad to walk. Tap a drawer or door to open it.</span></div>
+      <div data-dev="phone"><b>Phone</b><span>Drag to look. Right pad to walk. Tap a drawer or door to open it. In Chrome on Android, <b>Walk with phone</b> lets you walk for real.</span></div>
       <div data-dev="vr"><b>Quest 3</b><span>Open this page in the Quest Browser and choose Enter VR. Put the controllers down: pinch or grip a handle to pull it, pinch at the floor to move, touch the panel to change finishes.</span></div>
     </div>
     <div class="go"><button id="introGo" class="solid">Walk in</button><span id="introLoad">Loading the kitchen…</span></div>
@@ -157,6 +164,15 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
 </section>
 <div id="joy" class="only-touch" aria-hidden="true"><span>walk</span><i></i></div>
 <div id="lookPad" class="only-touch" aria-hidden="true"><span>look</span><i></i></div>
+<div id="ar" hidden>
+  <div id="arMsg" role="status">Hold the phone upright and walk. Tap a door or drawer, or drag it open.</div>
+  <div class="arRow">
+    <select id="arSpot" aria-label="Start point"></select>
+    <button id="arPlace" class="outline">Place me here</button>
+    <button id="arRecenter" class="outline">Recenter</button>
+    <button id="arLeave" class="outline">Leave</button>
+  </div>
+</div>
 <button id="motionBtn" class="only-touch" aria-pressed="false">Use phone motion</button>
 <div id="clearance" role="status" hidden></div>
 
@@ -171,7 +187,7 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { initXR, vrButton } from './xr.js';
+import { initXR, vrButton, arButton } from './xr.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -841,13 +857,23 @@ if (SPLAT_ONLY) {
   setMode('splat');
 }
 // ---------- VR ----------
+const spotAt = (name, x, y, tx, ty) => ({ name, x: (108 - x) * IN_M, z: -y * IN_M, yaw: aim(x, y, tx, ty) });
+const arSpots = [spotAt('In the aisle', 58, 118, 56, 0), spotAt('At the sink', 50, 43, 0, 43), spotAt('At the range', 54, 58, 54, 0), spotAt('Dining side', 110, 180, 60, 40)];
+let arWas = null;
 const VR_START = { x: (108 - 58) * IN_M, z: -118 * IN_M, yaw: Math.PI };     // in the aisle, facing the back wall
 const xr = initXR({ renderer, scene: walk, rig, camera, movers, held, partsOf, moveTo, toggle, pointAt, grabStart, hitMover, blocked, loadContents,
   applyScheme, setSink, SCHEMES, scheme: () => currentScheme, sink: () => sinkMode,
   enter() { const from = { x: rig.position.x, z: rig.position.z, yaw, pitch }; hideIntro(); setMode('walk'); grab = null; $('#clearance').hidden = true;
     rig.position.set(VR_START.x, 0, VR_START.z); return { ...from, yaw: VR_START.yaw, backYaw: from.yaw }; },
+  arStart: () => arSpots[$('#arSpot').value] || arSpots[0], arInside: on => { if (on !== arWas) { arWas = on; $('#arMsg').classList.toggle('warn', on); $('#arMsg').textContent = on ? 'You are inside a cabinet or the table here. Step back, or tap Recenter.' : 'Walk to move. Tap a door or drawer, or drag it open.'; } },
   start: VR_START, ready: () => kitchenLoaded,
   leave(v) { camera.position.set(0, EYE, 0); camera.zoom = 1; camera.fov = innerWidth > innerHeight ? 66 : 84; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (v) { rig.position.set(v.x, 0, v.z); yaw = v.backYaw; pitch = v.pitch; } updateClearance(); applyQuality(); } });
+$('#arSpot').innerHTML = arSpots.map((q, i) => `<option value="${i}">${q.name}</option>`).join('');
+$('#arSpot').onchange = () => xr.placeAt(arSpots[$('#arSpot').value]);
+$('#arPlace').onclick = () => xr.placeAt(arSpots[$('#arSpot').value]);
+$('#arRecenter').onclick = () => xr.placeAt(xr.spot() || arSpots[0]);
+$('#ar').addEventListener('beforexrselect', e => { if (e.target.closest('.arRow')) e.preventDefault(); });     // touches on the buttons never pull a drawer
+arButton(renderer, $('#arBtn'), { root: $('#ar'), leave: $('#arLeave'), setHeight: h => { rig.position.y = h; } }, xr, (code, msg) => { document.body.dataset.ar = code; $('#arStatus').textContent = code === 'ready' ? '' : msg; });
 vrButton(renderer, $('#vrSlot'), (code, msg) => { $('#vrStatus').textContent = msg; document.body.dataset.vr = code; });
 
 // ---------- input: drag to look ----------
