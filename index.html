@@ -130,11 +130,18 @@ nav.top .btn{padding:.7em 1em;color:var(--accent-ink)}
 .demo{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,3.5vw,48px);padding-block:40px;border-top:1px solid var(--line);align-items:start}
 .demo:nth-of-type(even) .shots{order:2}
 .shots{display:grid;gap:10px;min-width:0}
-.shots .main{display:block;padding:0;border:0;background:none;cursor:zoom-in;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
-.shots .main img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;transition:transform .5s ease}
-.shots .main:hover img{transform:scale(1.02)}
+.shots .main{position:relative;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--line);cursor:pointer;touch-action:pan-y;user-select:none}
+.shots .main img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;transition:opacity .25s ease}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(15,17,20,.55);color:#fff;font:400 28px/1 var(--f-body);display:grid;place-items:center;cursor:pointer;padding:0 0 3px}
+.nav:hover{background:rgba(15,17,20,.8)}
+.nav.prev{left:10px}.nav.next{right:10px}
+.main .expand{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:6px;border:0;background:rgba(15,17,20,.55);color:#fff;font:400 18px/1 var(--f-body);cursor:zoom-in}
+.main .count,.lb .count{font:500 .72rem/1 var(--f-mono);letter-spacing:.06em}
+.main .count{position:absolute;left:10px;bottom:10px;padding:5px 8px;border-radius:4px;background:rgba(15,17,20,.55);color:#fff}
+.thumbs button{cursor:pointer}
+.thumbs button[aria-current="true"]{box-shadow:0 0 0 2px var(--accent)}
 .thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.thumbs button{padding:0;border:0;background:none;cursor:zoom-in;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.thumbs button{padding:0;border:0;background:none;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
 .thumbs img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
 .demo-copy{display:grid;gap:16px;align-content:start;min-width:0}
 .specs{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:4px 0 0;font-size:.92rem;border-top:1px solid var(--line);padding-top:14px}
@@ -187,7 +194,10 @@ dialog.lb{border:0;padding:0;background:transparent;max-width:min(1400px,94vw);w
 dialog.lb::backdrop{background:rgba(8,10,12,.88)}
 dialog.lb img{display:block;width:100%;height:auto;max-height:84vh;object-fit:contain;border-radius:6px}
 dialog.lb .cap{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#E9ECEF;font:500 .8rem/1.3 var(--f-mono);letter-spacing:.04em;padding-top:10px}
-dialog.lb button{background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:6px;padding:.5em .9em;font:500 .8rem/1 var(--f-body);cursor:pointer}
+dialog.lb .lbstage{position:relative;touch-action:pan-y;user-select:none;cursor:pointer}
+dialog.lb .nav{width:52px;height:52px;font-size:32px;border:0;padding:0 0 3px}
+dialog.lb .nav.prev{left:12px}dialog.lb .nav.next{right:12px}
+dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:6px;padding:.5em .9em;font:500 .8rem/1 var(--f-body);cursor:pointer}
 </style>
 
 </head>
@@ -278,7 +288,7 @@ dialog.lb button{background:none;border:1px solid rgba(255,255,255,.4);color:#ff
 
       <article class="demo" data-demo="kitchen">
         <div class="shots">
-          <button class="main" type="button" data-full="images/kitchen-sand.jpg" data-cap="European kitchen · sand finish"><img src="images/kitchen-sand.jpg" alt="European kitchen remodel with sand base cabinets and a stone peninsula" loading="lazy"></button>
+          <div class="main" data-full="images/kitchen-sand.jpg" data-cap="European kitchen · sand finish"><img src="images/kitchen-sand.jpg" alt="European kitchen remodel with sand base cabinets and a stone peninsula" loading="lazy"><button type="button" class="nav prev" aria-label="Previous picture">‹</button><button type="button" class="nav next" aria-label="Next picture">›</button><button type="button" class="expand" aria-label="View larger">⤢</button><span class="count"></span></div>
           <div class="thumbs">
             <button type="button" data-full="images/kitchen-peninsula.jpg" data-cap="European kitchen · peninsula seating"><img src="images/kitchen-peninsula.jpg" alt="Peninsula with oak stools" loading="lazy"></button>
             <button type="button" data-full="images/kitchen-oak.jpg" data-cap="European kitchen · natural oak option"><img src="images/kitchen-oak.jpg" alt="Oak cabinet option" loading="lazy"></button>
@@ -301,7 +311,7 @@ dialog.lb button{background:none;border:1px solid rgba(255,255,255,.4);color:#ff
 
       <article class="demo" data-demo="adu">
         <div class="shots">
-          <button class="main" type="button" data-full="images/adu-exterior.jpg" data-cap="Garage apartment · front"><img src="images/adu-exterior.jpg" alt="Two-storey garage apartment with wood garage doors and lap siding" loading="lazy"></button>
+          <div class="main" data-full="images/adu-exterior.jpg" data-cap="Garage apartment · front"><img src="images/adu-exterior.jpg" alt="Two-storey garage apartment with wood garage doors and lap siding" loading="lazy"><button type="button" class="nav prev" aria-label="Previous picture">‹</button><button type="button" class="nav next" aria-label="Next picture">›</button><button type="button" class="expand" aria-label="View larger">⤢</button><span class="count"></span></div>
           <div class="thumbs">
             <button type="button" data-full="images/adu-kitchen.jpg" data-cap="Garage apartment · kitchen and pantry"><img src="images/adu-kitchen.jpg" alt="Small kitchen with sage cabinets and an island" loading="lazy"></button>
             <button type="button" data-full="images/adu-living.jpg" data-cap="Garage apartment · living room"><img src="images/adu-living.jpg" alt="Living room with sofa and TV wall" loading="lazy"></button>
@@ -324,7 +334,7 @@ dialog.lb button{background:none;border:1px solid rgba(255,255,255,.4);color:#ff
 
       <article class="demo" data-demo="house">
         <div class="shots">
-          <button class="main" type="button" data-full="images/house-exterior.jpg" data-cap="3-bed ranch · front"><img src="images/house-exterior.jpg" alt="White board-and-batten ranch house with a covered front porch" loading="lazy"></button>
+          <div class="main" data-full="images/house-exterior.jpg" data-cap="3-bed ranch · front"><img src="images/house-exterior.jpg" alt="White board-and-batten ranch house with a covered front porch" loading="lazy"><button type="button" class="nav prev" aria-label="Previous picture">‹</button><button type="button" class="nav next" aria-label="Next picture">›</button><button type="button" class="expand" aria-label="View larger">⤢</button><span class="count"></span></div>
           <div class="thumbs">
             <button type="button" data-full="images/house-greatroom.jpg" data-cap="3-bed ranch · great room"><img src="images/house-greatroom.jpg" alt="Great room with fireplace and built-in shelves" loading="lazy"></button>
             <button type="button" data-full="images/house-kitchen.jpg" data-cap="3-bed ranch · kitchen island"><img src="images/house-kitchen.jpg" alt="Kitchen with island and pendant lights" loading="lazy"></button>
@@ -410,8 +420,8 @@ dialog.lb button{background:none;border:1px solid rgba(255,255,255,.4);color:#ff
 </footer>
 
 <dialog class="lb" id="lb" aria-label="Image viewer">
-  <img id="lbImg" alt="">
-  <div class="cap"><span id="lbCap"></span><button type="button" id="lbClose">Close</button></div>
+  <div class="lbstage" id="lbStage"><img id="lbImg" alt=""><button type="button" class="nav prev" id="lbPrev" aria-label="Previous picture">‹</button><button type="button" class="nav next" id="lbNext" aria-label="Next picture">›</button></div>
+  <div class="cap"><span id="lbCap"></span><span class="count" id="lbCount"></span><button type="button" id="lbClose">Close</button></div>
 </dialog>
 
 <script>
@@ -447,12 +457,32 @@ function tick(){
 }
 if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(tick,4500);
 
-// lightbox
-const lb=document.getElementById("lb"), lbImg=document.getElementById("lbImg"), lbCap=document.getElementById("lbCap");
-document.querySelectorAll("[data-full]").forEach(b=>b.addEventListener("click",()=>{
-  lbImg.src=b.dataset.full; lbImg.alt=b.querySelector("img")?.alt||""; lbCap.textContent=b.dataset.cap||"";
-  if(lb.showModal) lb.showModal(); else lb.setAttribute("open","");
-}));
+// still galleries: arrows, keys, tapping the left or right side, and swipes, on the card and in the big view
+const lb=document.getElementById("lb"), lbImg=document.getElementById("lbImg"), lbCap=document.getElementById("lbCap"), lbCount=document.getElementById("lbCount");
+let lbSet=null;
+function swipe(el,go){let x0=null;el.addEventListener("pointerdown",e=>{x0=e.clientX});el.addEventListener("pointerup",e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40){el.dataset.swiped="1";go(dx<0?1:-1);}});}
+function side(e,el){const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;return x<.4?-1:x>.6?1:0;}
+document.querySelectorAll(".demo").forEach(demo=>{
+  const seen=new Set(), items=[];
+  demo.querySelectorAll("[data-full]").forEach(el=>{if(!seen.has(el.dataset.full)){seen.add(el.dataset.full);items.push({src:el.dataset.full,cap:el.dataset.cap||"",alt:el.querySelector("img")?.alt||""});}});
+  const main=demo.querySelector(".shots .main"), img=main.querySelector("img"), count=main.querySelector(".count"), thumbs=[...demo.querySelectorAll(".thumbs button")];
+  const set={items,i:0,show(i){this.i=(i+items.length)%items.length;const it=items[this.i];img.src=it.src;img.alt=it.alt;count.textContent=(this.i+1)+" / "+items.length;thumbs.forEach(t=>t.setAttribute("aria-current",String(t.dataset.full===it.src)));if(lb.open&&lbSet===this)lbShow();}};
+  set.show(0);
+  main.querySelector(".prev").addEventListener("click",e=>{e.stopPropagation();set.show(set.i-1)});
+  main.querySelector(".next").addEventListener("click",e=>{e.stopPropagation();set.show(set.i+1)});
+  main.querySelector(".expand").addEventListener("click",e=>{e.stopPropagation();lbOpen(set)});
+  main.addEventListener("click",e=>{if(main.dataset.swiped){delete main.dataset.swiped;return}const d=side(e,main);d?set.show(set.i+d):lbOpen(set)});
+  swipe(main,d=>set.show(set.i+d));
+  thumbs.forEach(t=>t.addEventListener("click",()=>set.show(items.findIndex(it=>it.src===t.dataset.full))));
+});
+function lbShow(){const it=lbSet.items[lbSet.i];lbImg.src=it.src;lbImg.alt=it.alt;lbCap.textContent=it.cap;lbCount.textContent=(lbSet.i+1)+" / "+lbSet.items.length;}
+function lbOpen(set){lbSet=set;lbShow();if(lb.showModal)lb.showModal();else lb.setAttribute("open","");}
+const lbStage=document.getElementById("lbStage");
+document.getElementById("lbPrev").addEventListener("click",e=>{e.stopPropagation();lbSet.show(lbSet.i-1)});
+document.getElementById("lbNext").addEventListener("click",e=>{e.stopPropagation();lbSet.show(lbSet.i+1)});
+lbStage.addEventListener("click",e=>{if(lbStage.dataset.swiped){delete lbStage.dataset.swiped;return}lbSet.show(lbSet.i+(side(e,lbStage)<0?-1:1))});
+swipe(lbStage,d=>lbSet.show(lbSet.i+d));
+document.addEventListener("keydown",e=>{if(!lb.open||!lbSet)return;if(e.key==="ArrowLeft"){lbSet.show(lbSet.i-1);e.preventDefault()}else if(e.key==="ArrowRight"){lbSet.show(lbSet.i+1);e.preventDefault()}});
 document.getElementById("lbClose").addEventListener("click",()=>lb.close());
 lb.addEventListener("click",e=>{ if(e.target===lb) lb.close(); });
 
