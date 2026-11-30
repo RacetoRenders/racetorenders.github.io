@@ -6,3 +6,5 @@ Static site for Race to Renders, served by GitHub Pages.
 - `images/`: stills. Replace a file with one of the same name to swap it.
 - `kitchen/`, `adu/`, `house/`: the three demo walkthroughs.
 - `CNAME`: custom domain for GitHub Pages.
+- `brand/`: logo and icons. To switch to the alternate logo (option 4), copy the files from the project's
+  `brand/option-4-backup/` over these; the names match, so nothing else changes.
