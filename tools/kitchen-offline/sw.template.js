@@ -7,6 +7,7 @@ const FILES = __FILES__;            // [path relative to this folder, sha1]
 const SCOPE = new URL('./', self.location).href;
 const KEY = p => new URL(p, SCOPE).href;
 const PATHS = new Set(FILES.map(([p]) => KEY(p)));
+const HANDS_CDN = 'https://cdn.jsdelivr.net/npm/@webxr-input-profiles/assets@1.0/dist/profiles/generic-hand/';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -70,6 +71,11 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url); url.search = ''; url.hash = '';
   let key = url.href;
   if (req.mode === 'navigate' && key === SCOPE) key = KEY('index.html');
+  // three's XRHandModelFactory loads the hand meshes from this CDN folder; serve the saved copies in vendor/hands/
+  if (key.startsWith(HANDS_CDN)) {
+    const local = KEY('vendor/hands/' + key.slice(HANDS_CDN.length));
+    if (PATHS.has(local)) { e.respondWith((async () => (await (await caches.open(CACHE)).match(local)) || fetch(req))()); return; }
+  }
   const ours = PATHS.has(key);
   const foreign = url.origin !== self.location.origin;
   if (!ours && !foreign) return;
