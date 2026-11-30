@@ -92,6 +92,7 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
 .only-touch{display:none}
 @media (pointer:coarse){.only-touch{display:block}.only-fine{display:none}}
 @media (max-width:700px){.bar{gap:8px}.bar h1{flex:1 0 100%}.bar .seg button,.bar .outline,#vrSlot button{padding:8px 10px;font-size:.78rem}.spacer{display:none}.card{top:calc(env(safe-area-inset-top,0px) + 138px);max-height:calc(100% - 150px)}}
+body.r2r #r2r-back{position:static!important;transform:none!important;visibility:visible;flex:0 0 auto} body.r2r .bar{row-gap:6px} body.r2r .card{top:calc(env(safe-area-inset-top,0px) + 180px);max-height:calc(100% - 192px)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -243,7 +244,7 @@ new THREE.TextureLoader().load('window_view.jpg', t => {
   t.colorSpace = THREE.SRGBColorSpace;
   // half a cylinder centred on the window, 180 deg wide and 80 deg tall, seen from inside
   const R = 8, H = 2 * R * Math.tan(40 * Math.PI / 180), geo = new THREE.CylinderGeometry(R, R, H, 64, 1, true, 0, Math.PI); geo.scale(-1, 1, 1);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(3, 3, 3), side: THREE.DoubleSide }));
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(0.60, 0.84, 1.40), side: THREE.DoubleSide }));
   m.position.set(116 * 0.0254, 1.47, -41 * 0.0254); m.rotation.y = GARDEN_TURN; m.name = 'Garden view'; walk.add(m);
 });
 
@@ -1039,9 +1040,13 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix(); panoCam.updateProjectionMatrix();
 });
 </script>
-<script>if (/(^|\.)racetorenders\.com$/.test(location.hostname)) addEventListener("DOMContentLoaded", () => { document.getElementById("r2r-back").hidden = false; });</script>
-<!-- r2r-back --><a href="../" id="r2r-back" hidden style="position:fixed;z-index:2147483000;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(21,23,28,.85);color:#fff;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap">&larr; Race to Renders</a><!-- r2r-back -->
+<script>if (/(^|\.)racetorenders\.com$/.test(location.hostname)) addEventListener("DOMContentLoaded", () => {     // the link back to the site; on narrow screens it sits in the bar, above the title
+  const a = document.getElementById("r2r-back"), bar = document.querySelector(".bar"), home = a.parentNode, next = a.nextSibling, mq = matchMedia("(max-width:1100px)");
+  const place = () => { document.body.classList.toggle("r2r", mq.matches); if (mq.matches) bar.prepend(a); else home.insertBefore(a, next); };
+  a.hidden = false; place(); mq.addEventListener("change", place);
+});</script>
 
+<!-- r2r-back --><a href="../" id="r2r-back" style="position:fixed;z-index:2147483000;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(21,23,28,.85);color:#fff;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap">&larr; Race to Renders</a><!-- r2r-back -->
 <!-- r2r-offline -->
 <style>
 #r2rOffline{border:1px solid rgba(236,230,218,.16);background:rgba(0,0,0,.25);padding:9px 14px}
