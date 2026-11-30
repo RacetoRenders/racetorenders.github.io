@@ -232,7 +232,7 @@ dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#
         <div class="stage" id="finishStage">
           <img class="on" data-finish="sand" src="images/kitchen-sand.jpg" alt="Kitchen render with sand-coloured base cabinets, white uppers and a travertine counter on the peninsula" fetchpriority="high">
           <img data-finish="oak" src="images/kitchen-oak.jpg" alt="The same kitchen with natural oak base cabinets and a white stone counter">
-          <img data-finish="charcoal" src="images/kitchen-charcoal.jpg" alt="The kitchen with charcoal base cabinets and a freestanding island instead of the peninsula">
+          <img data-finish="charcoal" src="images/kitchen-charcoal.jpg" alt="The kitchen with charcoal base cabinets and peninsula">
           <div class="vp-bar"><span>Viewport · European kitchen</span><em id="finishName">Finish: Sand</em></div>
           <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
           <svg class="gizmo" viewBox="0 0 46 46" aria-hidden="true">
@@ -246,7 +246,7 @@ dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#
           <span class="label">Try an option</span>
           <button class="swatch" type="button" data-finish="sand" aria-pressed="true"><i style="background:#CDBDA6"></i>Sand</button>
           <button class="swatch" type="button" data-finish="oak" aria-pressed="false"><i style="background:#C9A06B"></i>Natural oak</button>
-          <button class="swatch" type="button" data-finish="charcoal" aria-pressed="false"><i style="background:#2E3033"></i>Charcoal island</button>
+          <button class="swatch" type="button" data-finish="charcoal" aria-pressed="false"><i style="background:#2E3033"></i>Charcoal</button>
         </figcaption>
       </figure>
     </div>
@@ -283,31 +283,8 @@ dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#
           <p class="eyebrow">Demo projects</p>
           <h2>Three projects, three kinds of client.</h2>
         </div>
-        <p class="lede" style="max-width:38ch">A kitchen remodel, a garage apartment and a new family home. Open any one and walk around.</p>
+        <p class="lede" style="max-width:38ch">A garage apartment, a kitchen remodel and a new family home. Open any one and walk around.</p>
       </div>
-
-      <article class="demo" data-demo="kitchen">
-        <div class="shots">
-          <div class="main" data-full="images/kitchen-sand.jpg" data-cap="European kitchen · sand finish"><img src="images/kitchen-sand.jpg" alt="European kitchen remodel with sand base cabinets and a stone peninsula" loading="lazy"><button type="button" class="nav prev" aria-label="Previous picture">‹</button><button type="button" class="nav next" aria-label="Next picture">›</button><button type="button" class="expand" aria-label="View larger">⤢</button><span class="count"></span></div>
-          <div class="thumbs">
-            <button type="button" data-full="images/kitchen-peninsula.jpg" data-cap="European kitchen · peninsula seating"><img src="images/kitchen-peninsula.jpg" alt="Peninsula with oak stools" loading="lazy"></button>
-            <button type="button" data-full="images/kitchen-oak.jpg" data-cap="European kitchen · natural oak option"><img src="images/kitchen-oak.jpg" alt="Oak cabinet option" loading="lazy"></button>
-            <button type="button" data-full="images/kitchen-charcoal.jpg" data-cap="European kitchen · charcoal with an island"><img src="images/kitchen-charcoal.jpg" alt="Charcoal cabinets with a freestanding island" loading="lazy"></button>
-          </div>
-        </div>
-        <div class="demo-copy">
-          <p class="eyebrow">Remodel</p>
-          <h3>European kitchen</h3>
-          <p>An existing kitchen redrawn with deep drawer bases, flat-panel uppers and a stone peninsula where a wall used to be. The homeowner can try each cabinet colour and sink style, then pull open every drawer to check the storage.</p>
-          <dl class="specs">
-            <dt>Layout</dt><dd>U-shape with peninsula seating</dd>
-            <dt>Cooking</dt><dd>30″ induction range</dd>
-            <dt>Interactive</dt><dd>35 drawers and doors that open</dd>
-            <dt>Options</dt><dd>Cabinet colours, farmhouse or undermount sink</dd>
-          </dl>
-          <div class="ctas"><a class="btn primary" data-link="walkthrough" href="#">Open the walkthrough</a></div>
-        </div>
-      </article>
 
       <article class="demo" data-demo="adu">
         <div class="shots">
@@ -327,6 +304,29 @@ dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#
             <dt>Rooms</dt><dd>2 bedrooms (one set up as an office), 1 bath</dd>
             <dt>Extras</dt><dd>Walk-in pantry, water heater under the stair</dd>
             <dt>Views</dt><dd>Walk mode and a from-above plan view</dd>
+          </dl>
+          <div class="ctas"><a class="btn primary" data-link="walkthrough" href="#">Open the walkthrough</a></div>
+        </div>
+      </article>
+
+      <article class="demo" data-demo="kitchen">
+        <div class="shots">
+          <div class="main" data-full="images/kitchen-sand.jpg" data-cap="European kitchen · sand finish"><img src="images/kitchen-sand.jpg" alt="European kitchen remodel with sand base cabinets and a stone peninsula" loading="lazy"><button type="button" class="nav prev" aria-label="Previous picture">‹</button><button type="button" class="nav next" aria-label="Next picture">›</button><button type="button" class="expand" aria-label="View larger">⤢</button><span class="count"></span></div>
+          <div class="thumbs">
+            <button type="button" data-full="images/kitchen-peninsula.jpg" data-cap="European kitchen · peninsula seating"><img src="images/kitchen-peninsula.jpg" alt="Peninsula with oak stools" loading="lazy"></button>
+            <button type="button" data-full="images/kitchen-oak.jpg" data-cap="European kitchen · natural oak option"><img src="images/kitchen-oak.jpg" alt="Oak cabinet option" loading="lazy"></button>
+            <button type="button" data-full="images/kitchen-charcoal.jpg" data-cap="European kitchen · charcoal option"><img src="images/kitchen-charcoal.jpg" alt="Charcoal base cabinets and peninsula option" loading="lazy"></button>
+          </div>
+        </div>
+        <div class="demo-copy">
+          <p class="eyebrow">Remodel</p>
+          <h3>European kitchen</h3>
+          <p>An existing kitchen redrawn with deep drawer bases, flat-panel uppers and a stone peninsula where a wall used to be. The homeowner can try each cabinet colour and sink style, then pull open every drawer to check the storage.</p>
+          <dl class="specs">
+            <dt>Layout</dt><dd>U-shape with peninsula seating</dd>
+            <dt>Cooking</dt><dd>30″ induction range</dd>
+            <dt>Interactive</dt><dd>35 drawers and doors that open</dd>
+            <dt>Options</dt><dd>Cabinet colours, farmhouse or undermount sink</dd>
           </dl>
           <div class="ctas"><a class="btn primary" data-link="walkthrough" href="#">Open the walkthrough</a></div>
         </div>
@@ -440,7 +440,7 @@ document.querySelectorAll(".demo").forEach(d=>{
 });
 
 // finish switcher, with the headlines and finishes rotating together until the visitor picks a finish
-const names={sand:"Sand",oak:"Natural oak",charcoal:"Charcoal island"}, order=["sand","oak","charcoal"];
+const names={sand:"Sand",oak:"Natural oak",charcoal:"Charcoal"}, order=["sand","oak","charcoal"];
 function showFinish(f){
   document.querySelectorAll("#finishStage img").forEach(i=>i.classList.toggle("on",i.dataset.finish===f));
   document.querySelectorAll(".swatch").forEach(s=>s.setAttribute("aria-pressed",String(s.dataset.finish===f)));
