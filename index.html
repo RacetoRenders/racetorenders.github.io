@@ -21,16 +21,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Brand: Race to Renders (red #D81E2C, ink #15171C, Space Grotesk + Inter). Layout: a 3D viewport as the hero (switchable finishes), then project "scenes" laid out like a portfolio contact sheet. */
+/* Brand: Race to Renders (racing red #FF2800, ink #15171C, Space Grotesk + Inter). Layout: a 3D viewport as the hero (switchable finishes), then project "scenes" laid out like a portfolio contact sheet. */
 :root{
   --paper:#F1F2EE;      /* limestone ground */
   --surface:#FFFFFF;
   --ink:#15171C;
   --muted:#58616A;
   --line:#D6D9D2;
-  --accent:#D81E2C;     /* brand red */
+  --accent:#FF2800;     /* brand racing red: highlights, rules, focus */
+  --accent-btn:#D40000; /* darker red behind white button text */
   --accent-ink:#FFFFFF;
-  --accent-text:#B5172A; /* red that reads as text on the light ground */
+  --accent-text:#D40000; /* red that reads as text on the light ground */
   --axis-x:#E0483E; --axis-y:#3FA34D; --axis-z:#3B6BFF;
   --shade:rgba(20,24,28,.06);
   --f-display:"Space Grotesk","Helvetica Neue",Arial,sans-serif;
@@ -40,10 +41,10 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --paper:#15171C; --surface:#1D2026; --ink:#EEEEEC; --muted:#9BA4AC; --line:#2A3035;
-  --accent:#D81E2C; --accent-ink:#FFFFFF; --accent-text:#FF6B75; --shade:rgba(0,0,0,.35); color-scheme:dark}}
+  --accent:#FF2800; --accent-btn:#D40000; --accent-ink:#FFFFFF; --accent-text:#FF5A3C; --shade:rgba(0,0,0,.35); color-scheme:dark}}
 :root[data-theme="dark"]{
   --paper:#15171C; --surface:#1D2026; --ink:#EEEEEC; --muted:#9BA4AC; --line:#2A3035;
-  --accent:#D81E2C; --accent-ink:#FFFFFF; --accent-text:#FF6B75; --shade:rgba(0,0,0,.35); color-scheme:dark}
+  --accent:#FF2800; --accent-btn:#D40000; --accent-ink:#FFFFFF; --accent-text:#FF5A3C; --shade:rgba(0,0,0,.35); color-scheme:dark}
 
 *{box-sizing:border-box}
 body{margin:0}img{max-width:100%}[hidden]{display:none!important}
@@ -62,7 +63,7 @@ a{color:inherit}
 .lede{font-size:1.15rem;color:var(--muted);max-width:60ch}
 .btn{display:inline-flex;align-items:center;gap:.5em;font:600 .95rem/1 var(--f-body);padding:.95em 1.3em;border-radius:6px;text-decoration:none;border:1.5px solid var(--ink);color:var(--ink);background:transparent;cursor:pointer;transition:background .15s,color .15s,transform .15s}
 .btn:hover{transform:translateY(-1px)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn.primary{background:var(--accent-btn);border-color:var(--accent-btn);color:var(--accent-ink);font-weight:700}
 .btn:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 section{padding-block:clamp(56px,8vw,104px)}
 .rule{border:0;border-top:1px solid var(--line);margin:0}
@@ -173,7 +174,7 @@ details p{margin-top:10px;color:var(--muted);max-width:65ch}
 .mailbox .addr{font:500 1.05rem/1.4 var(--f-mono);user-select:all;word-break:break-all}
 .mailbox .row{display:flex;flex-wrap:wrap;gap:10px}
 .contact .btn{border-color:var(--paper);color:var(--paper)}
-.contact .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.contact .btn.primary{background:var(--accent-btn);border-color:var(--accent-btn);color:var(--accent-ink);font-weight:700}
 @media (max-width:860px){.contact .wrap{grid-template-columns:1fr}}
 footer{padding-block:28px;font-size:.85rem;color:var(--muted)}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
