@@ -88,6 +88,9 @@ nav.top .btn{padding:.7em 1em;color:var(--accent-ink)}
 .runs span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px}
 @media (max-width:900px){.hero-grid{grid-template-columns:1fr}}
 
+.rotor{display:grid}
+.rotor span{grid-area:1/1;opacity:0;transform:translateY(.15em);transition:opacity .6s ease,transform .6s ease}
+.rotor span.on{opacity:1;transform:none}
 /* viewport */
 .viewport{position:relative;border-radius:10px;overflow:hidden;background:#0d0f11;box-shadow:0 30px 60px -30px var(--shade),0 0 0 1px var(--line)}
 .viewport .stage{position:relative;aspect-ratio:1800/1344;max-width:100%}
@@ -206,7 +209,7 @@ dialog.lb button{background:none;border:1px solid rgba(255,255,255,.4);color:#ff
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="eyebrow">For Triangle remodelers, builders &amp; designers</p>
-        <h1>Sell the room before it's built.</h1>
+        <h1 class="rotor" id="rotor"><span class="on">Sell the room before it's built.</span><span aria-hidden="true">Your next job, already finished.</span><span aria-hidden="true">They can't picture it. Now they don't have to.</span><span aria-hidden="true">Step inside the plan.</span><span aria-hidden="true">Show them home before you build it.</span></h1>
         <p class="lede">Photo-real 3D walkthroughs of your project. Clients move through the room, pull open the drawers and switch finishes themselves, on a laptop, a phone or a VR headset. They say yes sooner, and they change their minds less once you start.</p>
         <div class="ctas">
           <a class="btn primary" href="#demos">See the walkthroughs</a>
@@ -218,8 +221,8 @@ dialog.lb button{background:none;border:1px solid rgba(255,255,255,.4);color:#ff
       <figure class="viewport" style="margin:0">
         <div class="stage" id="finishStage">
           <img class="on" data-finish="sand" src="images/kitchen-sand.jpg" alt="Kitchen render with sand-coloured base cabinets, white uppers and a travertine counter on the peninsula" fetchpriority="high">
-          <img data-finish="oak" src="images/kitchen-oak.jpg" alt="The same kitchen with natural oak base cabinets and a white stone counter" loading="lazy">
-          <img data-finish="sage" src="images/kitchen-sage.jpg" alt="The same kitchen with soft sage base cabinets and a white stone counter" loading="lazy">
+          <img data-finish="oak" src="images/kitchen-oak.jpg" alt="The same kitchen with natural oak base cabinets and a white stone counter">
+          <img data-finish="charcoal" src="images/kitchen-charcoal.jpg" alt="The kitchen with charcoal base cabinets and a freestanding island instead of the peninsula">
           <div class="vp-bar"><span>Viewport · European kitchen</span><em id="finishName">Finish: Sand</em></div>
           <span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>
           <svg class="gizmo" viewBox="0 0 46 46" aria-hidden="true">
@@ -229,11 +232,11 @@ dialog.lb button{background:none;border:1px solid rgba(255,255,255,.4);color:#ff
             <circle cx="40" cy="32" r="3.2" fill="var(--axis-x)"/><circle cx="14" cy="6" r="3.2" fill="var(--axis-z)"/><circle cx="30" cy="18" r="3.2" fill="var(--axis-y)"/>
           </svg>
         </div>
-        <figcaption class="finishes" role="group" aria-label="Switch cabinet finish">
-          <span class="label">Try a finish</span>
+        <figcaption class="finishes" role="group" aria-label="Switch kitchen option">
+          <span class="label">Try an option</span>
           <button class="swatch" type="button" data-finish="sand" aria-pressed="true"><i style="background:#CDBDA6"></i>Sand</button>
           <button class="swatch" type="button" data-finish="oak" aria-pressed="false"><i style="background:#C9A06B"></i>Natural oak</button>
-          <button class="swatch" type="button" data-finish="sage" aria-pressed="false"><i style="background:#9DAE9C"></i>Soft sage</button>
+          <button class="swatch" type="button" data-finish="charcoal" aria-pressed="false"><i style="background:#2E3033"></i>Charcoal island</button>
         </figcaption>
       </figure>
     </div>
@@ -279,7 +282,7 @@ dialog.lb button{background:none;border:1px solid rgba(255,255,255,.4);color:#ff
           <div class="thumbs">
             <button type="button" data-full="images/kitchen-peninsula.jpg" data-cap="European kitchen · peninsula seating"><img src="images/kitchen-peninsula.jpg" alt="Peninsula with oak stools" loading="lazy"></button>
             <button type="button" data-full="images/kitchen-oak.jpg" data-cap="European kitchen · natural oak option"><img src="images/kitchen-oak.jpg" alt="Oak cabinet option" loading="lazy"></button>
-            <button type="button" data-full="images/kitchen-sage.jpg" data-cap="European kitchen · soft sage option"><img src="images/kitchen-sage.jpg" alt="Sage cabinet option" loading="lazy"></button>
+            <button type="button" data-full="images/kitchen-charcoal.jpg" data-cap="European kitchen · charcoal with an island"><img src="images/kitchen-charcoal.jpg" alt="Charcoal cabinets with a freestanding island" loading="lazy"></button>
           </div>
         </div>
         <div class="demo-copy">
@@ -426,14 +429,23 @@ document.querySelectorAll(".demo").forEach(d=>{
   if(a&&url) a.href=url;
 });
 
-// finish switcher
-const names={sand:"Sand",oak:"Natural oak",sage:"Soft sage"};
-document.querySelectorAll(".swatch").forEach(b=>b.addEventListener("click",()=>{
-  const f=b.dataset.finish;
+// finish switcher, with the headlines and finishes rotating together until the visitor picks a finish
+const names={sand:"Sand",oak:"Natural oak",charcoal:"Charcoal island"}, order=["sand","oak","charcoal"];
+function showFinish(f){
   document.querySelectorAll("#finishStage img").forEach(i=>i.classList.toggle("on",i.dataset.finish===f));
-  document.querySelectorAll(".swatch").forEach(s=>s.setAttribute("aria-pressed",String(s===b)));
+  document.querySelectorAll(".swatch").forEach(s=>s.setAttribute("aria-pressed",String(s.dataset.finish===f)));
   document.getElementById("finishName").textContent="Finish: "+names[f];
-}));
+}
+let finishAuto=true, step=0;
+document.querySelectorAll(".swatch").forEach(b=>b.addEventListener("click",()=>{finishAuto=false;showFinish(b.dataset.finish);}));
+const heads=[...document.querySelectorAll("#rotor span")];
+function tick(){
+  if(document.hidden) return;
+  step++;
+  heads.forEach((h,i)=>{const on=i===step%heads.length;h.classList.toggle("on",on);h.setAttribute("aria-hidden",String(!on));});
+  if(finishAuto) showFinish(order[step%order.length]);
+}
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(tick,4500);
 
 // lightbox
 const lb=document.getElementById("lb"), lbImg=document.getElementById("lbImg"), lbCap=document.getElementById("lbCap");
