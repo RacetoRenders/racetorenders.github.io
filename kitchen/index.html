@@ -140,12 +140,13 @@ body.r2r #r2r-back{position:static!important;transform:none!important;visibility
   <h2 id="helpTitle">Walk around</h2>
   <div id="helpWalk">
     <p>Drag a drawer, door, the fridge, the dishwasher or the oven to open it, or tap it to open and close it fully. The corner cabinet is a lazy susan: drag its door sideways, or tap to turn it a quarter.</p>
-    <p>Anything that would hit something else stops where it touches, and a line at the bottom says what it hit and how far it opened.</p>
+    <p>Anything that would hit something else stops where it touches.</p>
   </div>
   <p id="helpSplat" hidden>A Gaussian splat trained from 408 photo-quality renders. You can walk through it the same way; doors, colours and the sink stay fixed. On phones it loads a lighter version.</p>
   <p id="helpPano" hidden>Drag to look around. Pinch or scroll to zoom. These are full renders from 1.6 m eye height.</p>
   <div class="row"><span>Graphics</span>
     <div class="seg" id="qualityBtns" role="group" aria-label="Graphics quality"><button data-q="high" aria-pressed="true">High</button><button data-q="low" aria-pressed="false">Low</button></div></div>
+  <div class="row"><span>Show measurements</span><div class="seg"><button id="measBtn" aria-pressed="false">On</button></div></div>
   <p class="note" id="vrStatus"></p>
   <p class="note" id="arStatus"></p>
   <p class="note">Still assumed: the peninsula length (to 132″ from the back wall), the dining room depth and far wall, the ceiling at 90″, the soffit underside at 78″, and the window position. Sizes will shift once these are measured.</p>
@@ -737,11 +738,14 @@ function updateFridgeLight() {
 }
 // clearance readout for the main aisle (sink run front at x=24", peninsula front at x=84", in plan inches)
 const _box = new THREE.Box3();
+let measure = false;                                  // the readout of clearances and what a part hit: off unless turned on in Help
+try { measure = localStorage.getItem('kitchenMeasure') === '1'; } catch (e) {}
+function setMeasure(on) { measure = on; try { localStorage.setItem('kitchenMeasure', on ? '1' : '0'); } catch (e) {} $('#measBtn').setAttribute('aria-pressed', String(on)); updateClearance(); }
 function updateClearance() {
   if (renderer.xr.isPresenting) return;
   const open = movers.filter(m => Math.abs(m.u) > 0.02 || Math.abs(m.t) > 0.02);
   const el = $('#clearance');
-  if (!open.length || mode !== 'walk') { el.hidden = true; return; }
+  if (!measure || !open.length || mode !== 'walk' || renderer.xr.isPresenting) { el.hidden = true; return; }
   let sinkReach = 24, penReach = 84, notes = [];
   for (const m of open) {
     _box.setFromObject(m.node);
@@ -839,6 +843,7 @@ function card(id) {                       // one card open at a time
     const open = c === id && $(c).hidden; $(c).hidden = !open; $(b).setAttribute('aria-expanded', String(open));
   }
 }
+$('#measBtn').onclick = () => setMeasure(!measure); $('#measBtn').setAttribute('aria-pressed', String(measure));
 $('#helpBtn').onclick = () => card('#help'); $('#helpClose').onclick = () => card(null); $('#finBtn').onclick = () => card('#finishes');
 addEventListener('keydown', e => { if (e.key === 'Escape') { hideIntro(); card(null); } });
 document.body.classList.add('intro');
