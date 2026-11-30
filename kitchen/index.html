@@ -178,9 +178,9 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
 
 <script type="importmap">
 {"imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
-  "@sparkjsdev/spark":"https://cdn.jsdelivr.net/npm/@sparkjsdev/spark@2.4.0/dist/spark.module.js"
+  "three":"./vendor/three/build/three.module.js",
+  "three/addons/":"./vendor/three/examples/jsm/",
+  "@sparkjsdev/spark":"./vendor/spark/spark.module.js"
 }}
 </script>
 <script type="module">
@@ -1041,4 +1041,45 @@ addEventListener('resize', () => {
 </script>
 
 <!-- r2r-back --><a href="../" id="r2r-back" style="position:fixed;z-index:2147483000;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(21,23,28,.85);color:#fff;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap">&larr; Race to Renders</a><!-- r2r-back -->
+<!-- r2r-offline -->
+<style>
+#r2rOffline{border:1px solid rgba(236,230,218,.16);background:rgba(0,0,0,.25);padding:9px 14px}
+#r2rOffline[data-state="ready"]{border-color:#7fae7a;color:#a8d3a3}
+#r2rOffline[data-state="saving"]{color:#c9a56a;border-color:#c9a56a}
+#r2rOffline:disabled{cursor:default}
+</style>
+<script>
+(() => {
+  // "Save for offline": a service worker (sw.js, scoped to this folder) keeps every file of the walkthrough on the device.
+  if (!('serviceWorker' in navigator) || !window.caches) return;
+  let btn = null;
+  const show = (state, text) => { if (!btn) return; btn.dataset.state = state; btn.textContent = text; btn.disabled = state === 'saving'; btn.hidden = false; };
+  const onMsg = m => {
+    if (m.type === 'progress') show('saving', 'Saving ' + Math.floor(100 * m.done / m.total) + '%');
+    else if (m.type === 'status') {
+      if (m.saved >= m.total) show('ready', 'Ready offline ✓');
+      else if (m.failed) show('idle', 'Save failed, try again');
+      else show('idle', m.saved ? 'Update for offline' : 'Save for offline');
+    }
+  };
+  navigator.serviceWorker.onmessage = e => onMsg(e.data);
+  const ask = (sw, data) => sw.postMessage(data);
+  addEventListener('DOMContentLoaded', () => {
+    btn = document.createElement('button'); btn.id = 'r2rOffline'; btn.hidden = true;
+    btn.title = 'Keep this walkthrough on this device so it works with no internet';
+    const slot = document.getElementById('vrSlot'); if (!slot) return; slot.parentNode.insertBefore(btn, slot);
+    btn.onclick = async () => {
+      const reg = await navigator.serviceWorker.ready;
+      try { await navigator.storage?.persist?.(); } catch (e) {}
+      const extra = performance.getEntriesByType('resource').map(r => r.name).filter(u => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u));
+      show('saving', 'Saving 0%'); ask(reg.active, { type: 'save', extra });
+    };
+  });
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+    const poll = () => { if (!btn || btn.hidden) { ask(reg.active, 'status'); setTimeout(poll, 1500); } };
+    poll();
+  }).catch(e => console.warn('offline', e));
+})();
+</script>
+<!-- r2r-offline -->
 </body></html>
