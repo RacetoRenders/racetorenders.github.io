@@ -322,7 +322,8 @@ function useBakedLight(m, logMax) {
                  'vec3 lightMapIrradiance = max( exp2( lightMapTexel.rgb * lmLogMax ) - 1.0, lmFloor * vec3( 1.0, 0.86, 0.7 ) ) * lightMapIntensity;')
         .replace('iblIrradiance += getIBLIrradiance( geometryNormal );', ''));
   };
-  m.customProgramCacheKey = () => 'baked-' + logMax;
+  const stone = /Stone/.test(m.name); if (stone) { const base = m.onBeforeCompile; m.onBeforeCompile = sh => { base(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n\tdiffuseColor.rgb = pow( diffuseColor.rgb, vec3( 1.2 ) );'); }; }      // deeper veins
+  m.customProgramCacheKey = () => 'baked-' + logMax + (stone ? '-stone' : '');
 }
 let kitchenLoaded = false;
 let gltfRoot = null;
@@ -355,7 +356,7 @@ function prepMaterials(root, lightmaps, aoMaps) {
     const g = groupOf(o);
     if (g) {
       m.lightMap = lightmaps[g];
-      m.lightMapIntensity = Math.PI;   // the bake stores irradiance / pi
+      m.lightMapIntensity = Math.PI * (/Stone/.test(m.name) ? 0.78 : 1);   // the bake stores irradiance / pi; the stone is held down so its veins keep their contrast under the cabinet lights
       m.envMapIntensity = /Glass|Ceramic|Fireclay/i.test(m.name) ? 1.0 : 0.6;
       useBakedLight(m, lightmaps[g].userData.logMax);
     } else if (aoOf(o)) {                              // cabinet, drawer and fridge interiors: real-time light + baked AO
