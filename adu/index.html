@@ -74,6 +74,7 @@ body.touch.walk #stick{display:block}
 <div id="stick" aria-hidden="true"><i></i></div>
 <div id="load"><div class="card" id="loadmsg">Loading the model…</div></div>
 
+<script>/* r2r cache-bust */(function(){var f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&/^models\//.test(u)&&u.indexOf("?")<0)u+="?v=1796104184-54a9";return f.call(this,u,o);};})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
@@ -83,11 +84,11 @@ var FT=0.3048, F2=10, EYE=1.6, RAD=0.22;
 function P(x,y,z){return new THREE.Vector3(x*FT,(z||0)*FT,-y*FT);}   // plan feet (x right, y back, z up) to scene metres
 
 var LAYOUTS={
-  "2":{file:"models/cary_adu_opt2_baked.json", lm:"models/cary_adu_opt2_lm.jpg", sub:"Layout A: living room at the street side, walk-in pantry beside the kitchen",
+  "2":{file:"models/cary_adu_opt2_baked.json", lm:"models/cary_adu_opt2_lm.jpg?v=1796104184-54a9", sub:"Layout A: living room at the street side, walk-in pantry beside the kitchen",
     spots:[["Living",22.3,13.2,F2,16,1],["Kitchen",12.8,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
-  "2m":{file:"models/cary_adu_opt2m_baked.json", lm:"models/cary_adu_opt2m_lm.jpg", sub:"Layout A with the upper cabinets taken up to the ceiling",
+  "2m":{file:"models/cary_adu_opt2m_baked.json", lm:"models/cary_adu_opt2m_lm.jpg?v=1796104184-54a9", sub:"Layout A with the upper cabinets taken up to the ceiling",
     spots:[["Living",22.3,13.2,F2,16,1],["Kitchen",13.6,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
-  "2r":{file:"models/cary_adu_opt2r_baked.json", lm:"models/cary_adu_opt2r_lm.jpg", assets:"models/cary_adu_opt2r_assets.json", real:true, sub:"Realistic: scanned furniture and props, scanned materials, rooms lit from the windows",
+  "2r":{file:"models/cary_adu_opt2r_baked.json", lm:"models/cary_adu_opt2r_lm.jpg?v=1796104184-54a9", assets:"models/cary_adu_opt2r_assets.json", real:true, sub:"Realistic: scanned furniture and props, scanned materials, rooms lit from the windows",
     spots:[["Living",22.3,13.2,F2,16,1],["Kitchen",12.8,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
   "4":{file:"models/cary_adu_opt4.json", sub:"Layout B (earlier option, plain blockout): bedrooms at the street side, great room across the back",
     spots:[["Living",15,18.3,F2,21,27],["Kitchen",13.2,18,F2,5,25.5],["Bedroom",8,9.6,F2,3,2.5],["Office",16.6,10,F2,19.5,2],["Bath",8.3,14.2,F2,2,14.2]]}
@@ -516,7 +517,7 @@ function resize(){var w=stage.clientWidth,h=stage.clientHeight; renderer.setSize
 window.addEventListener("resize",resize); resize();
 window.__adu={view:function(a){go(a); if(a[6]!==undefined) pitch=a[6];},go:go,load:load,setMode:setMode,state:function(){return {x:pos.x/FT,y:-pos.z/FT,z:feet/FT,cur:cur,loaded:!!current};},keys:keys};
 setMode("walk");
-load(/layout-4/.test(location.hash)?"4":(/more-cabinets|layout-2m/.test(location.hash)?"2m":(/realism|layout-2r/.test(location.hash)?"2r":"2")));
+load(/layout-4/.test(location.hash)?"4":(/more-cabinets|layout-2m/.test(location.hash)?"2m":(/#(layout-2|plain)$/.test(location.hash)?"2":"2r")));      // the realistic version opens by default (asked 2026-11-30)
 frame();
 })();
 </script>
