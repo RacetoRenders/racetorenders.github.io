@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Triangle 3/2 House Tour</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -26,6 +27,8 @@ h1{font-weight:750;font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0;text-
 .viewer{position:relative;background:#0c1013;aspect-ratio:16/10;max-width:100%;overflow:hidden;touch-action:none;cursor:grab;border:1px solid var(--rule)}
 .viewer:active{cursor:grabbing}
 .viewer:fullscreen{aspect-ratio:auto;width:100vw;height:100vh;border:none}
+.viewer.pfull{position:fixed;inset:0;z-index:1000;aspect-ratio:auto;width:100vw;height:100vh;height:100dvh;max-width:none;border:none}
+body.pfull-on{overflow:hidden}
 .viewer canvas{display:block;width:100%;height:100%}
 .tag{position:absolute;left:12px;top:12px;background:rgba(12,16,19,.72);color:#fff;padding:6px 10px;font-weight:600;font-size:14px;pointer-events:none}
 .hint{position:absolute;left:12px;bottom:12px;color:#fff;font-family:var(--mono);font-size:11.5px;background:rgba(12,16,19,.6);padding:4px 8px;pointer-events:none}
@@ -34,6 +37,17 @@ h1{font-weight:750;font-size:clamp(24px,4vw,34px);line-height:1.1;margin:0;text-
 .tools button:focus-visible,.chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hot{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);color:#1c2830;border:none;font:inherit;font-size:12.5px;font-weight:600;padding:5px 10px 5px 8px;border-radius:999px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 6px rgba(0,0,0,.35)}
 .hot::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#b4532a;margin-right:6px;vertical-align:1px}
+.mini{display:none;position:absolute;right:12px;bottom:12px;width:min(320px,38vw);background:rgba(12,16,19,.8);border:1px solid rgba(255,255,255,.22);padding:6px 8px 4px;color:#fff}
+.viewer:fullscreen .mini,.viewer:-webkit-full-screen .mini,.viewer.pfull .mini{display:block}
+.mini .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:#c9d2d6;margin-bottom:2px}
+.mini svg{display:block;width:100%;height:auto}
+.mini .room{fill:rgba(255,255,255,.07);stroke:#cfd8dc;stroke-width:.35}
+.mini .out{fill:none;stroke:#e4e9eb;stroke-width:.9}
+.mini .porch{fill:none;stroke:#9aa7ae;stroke-width:.3;stroke-dasharray:1.2 1}
+.mini text{font-family:var(--mono);font-size:2.2px;fill:#c9d2d6;text-anchor:middle;pointer-events:none}
+.mini .dot{fill:#fff;cursor:pointer;stroke:rgba(12,16,19,.8);stroke-width:.4}
+.mini .dot.on{fill:#FF2800}
+.mini .cone{fill:#FF2800;opacity:.45;pointer-events:none}
 .loading{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-family:var(--mono);font-size:13px;background:rgba(12,16,19,.5)}
 aside{display:grid;gap:16px;min-width:0}
 .panel{background:var(--panel);border:1px solid var(--rule);padding:12px}
@@ -68,6 +82,7 @@ aside{display:grid;gap:16px;min-width:0}
    <div class="tag" id="tag">Great room</div>
    <div class="tools"><button id="prev" type="button" aria-label="Previous room">‹ Prev</button><button id="next" type="button" aria-label="Next room">Next ›</button><button id="full" type="button">Full screen</button></div>
    <div class="hint" id="hint">Drag to look around · scroll or pinch to zoom · tap a label to move</div>
+   <div class="mini" id="mini" aria-label="Floor plan, tap a dot to move"><div class="lbl">Floor plan</div><div id="miniplan"></div></div>
    <div class="loading" id="loading">Loading view…</div>
   </div>
   <aside>
@@ -76,8 +91,7 @@ aside{display:grid;gap:16px;min-width:0}
   </aside>
  </div>
  <section class="stills">
-  <div class="shead"><h2>Still views</h2><div class="seg" role="group" aria-label="Picture style"><button type="button" class="chip" data-mode="photo" aria-pressed="true">Photo-real</button><button type="button" class="chip" data-mode="3d" aria-pressed="false">3D model</button></div></div>
-  <p class="note" style="margin-bottom:12px">Photo-real pictures are the 3D model's own views with an AI realism pass on top. Switch to 3D model to see the exact render each one came from.</p>
+  <div class="shead"><h2>Still views</h2></div>
   <div class="grid" id="grid"></div>
  </section>
  <p class="note">Rendered from the dimensioned plan. Finishes, fixtures and furniture are placeholders chosen to show the space, and any of them can be swapped. This is a design concept for a visual demo, not construction documents.</p>
@@ -85,8 +99,8 @@ aside{display:grid;gap:16px;min-width:0}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // Pano positions are in plan feet: x across the front, y from the front wall (0) to the rear wall (36).
-const PANOS=/*PANOS*/[{"name": "Great room", "file": "panos/pano_great_room.jpg", "x": 29, "y": 10, "head": 180}, {"name": "Kitchen", "file": "panos/pano_kitchen.jpg", "x": 29, "y": 23.5, "head": 70}, {"name": "Dining", "file": "panos/pano_dining.jpg", "x": 19, "y": 24, "head": 90}, {"name": "Primary bedroom", "file": "panos/pano_primary_bedroom.jpg", "x": 53, "y": 30, "head": 235}, {"name": "Primary bath", "file": "panos/pano_primary_bath.jpg", "x": 54, "y": 16, "head": 180}, {"name": "Bedroom 2", "file": "panos/pano_bedroom_2.jpg", "x": 4, "y": 30, "head": 0}, {"name": "Bedroom 3", "file": "panos/pano_bedroom_3.jpg", "x": 4, "y": 6, "head": 0}, {"name": "Bath 2", "file": "panos/pano_bath_2.jpg", "x": 4.5, "y": 19.5, "head": 235}, {"name": "Mud room", "file": "panos/pano_mud_room.jpg", "x": 50, "y": 4.5, "head": 180}, {"name": "Garage", "file": "panos/pano_garage.jpg", "x": 64, "y": 6, "head": 45}, {"name": "Front porch", "file": "panos/pano_front_porch.jpg", "x": 27.5, "y": -4, "head": 180}, {"name": "Rear porch", "file": "panos/pano_rear_porch.jpg", "x": 29.5, "y": 40.5, "head": 180}, {"name": "Front yard", "file": "panos/pano_front_yard.jpg", "x": 27.5, "y": -38, "head": 90}];
-const STILLS=/*STILLS*/[{"name": "Front of the house", "key": "exterior", "photo": true}, {"name": "Great room", "key": "greatroom", "photo": true}, {"name": "Kitchen", "key": "kitchen_island", "photo": true}, {"name": "Kitchen and dining from the great room", "key": "kitchen", "photo": true}, {"name": "Dining", "key": "dining", "photo": true}, {"name": "Primary bedroom", "key": "primary", "photo": true}, {"name": "Primary bath", "key": "primarybath", "photo": true}, {"name": "Bedroom 2", "key": "bed2", "photo": true}, {"name": "Bedroom 3 and desk", "key": "bed3", "photo": true}, {"name": "Hall bath", "key": "bath2", "photo": true}, {"name": "Mud room and laundry", "key": "mud", "photo": true}, {"name": "Entry", "key": "entry", "photo": true}, {"name": "Garage", "key": "garage", "photo": true}, {"name": "Plan from above", "key": "plan_cutaway", "photo": false}];
+const PANOS=/*PANOS*/[{"name": "Great room", "hi": 1, "file": "panos/pano_great_room.jpg", "x": 29, "y": 10, "head": 180}, {"name": "Kitchen", "hi": 1, "file": "panos/pano_kitchen.jpg", "x": 29, "y": 23.5, "head": 70}, {"name": "Dining", "hi": 1, "file": "panos/pano_dining.jpg", "x": 19, "y": 24, "head": 90}, {"name": "Primary bedroom", "hi": 1, "file": "panos/pano_primary_bedroom.jpg", "x": 53, "y": 30, "head": 235}, {"name": "Primary bath", "hi": 1, "file": "panos/pano_primary_bath.jpg", "x": 54, "y": 16, "head": 180}, {"name": "Bedroom 2", "hi": 1, "file": "panos/pano_bedroom_2.jpg", "x": 4, "y": 30, "head": 0}, {"name": "Bedroom 3", "hi": 1, "file": "panos/pano_bedroom_3.jpg", "x": 4, "y": 6, "head": 0}, {"name": "Bath 2", "hi": 1, "file": "panos/pano_bath_2.jpg", "x": 4.5, "y": 19.5, "head": 235}, {"name": "Mud room", "hi": 1, "file": "panos/pano_mud_room.jpg", "x": 50, "y": 4.5, "head": 180}, {"name": "Garage", "hi": 1, "file": "panos/pano_garage.jpg", "x": 64, "y": 6, "head": 45}, {"name": "Front porch", "hi": 1, "file": "panos/pano_front_porch.jpg", "x": 27.5, "y": -4, "head": 180}, {"name": "Rear porch", "hi": 1, "file": "panos/pano_rear_porch.jpg", "x": 29.5, "y": 40.5, "head": 180}, {"name": "Front yard", "hi": 1, "file": "panos/pano_front_yard.jpg", "x": 27.5, "y": -38, "head": 90}];
+const STILLS=/*STILLS*/[{"name": "Front of the house", "key": "exterior", "photo": true}, {"name": "Great room", "key": "greatroom", "photo": true}, {"name": "Kitchen", "key": "kitchen_island", "photo": true}, {"name": "Kitchen and dining from the great room", "key": "kitchen", "photo": true}, {"name": "Dining", "key": "dining", "photo": true}, {"name": "Primary bedroom", "key": "primary", "photo": true}, {"name": "Primary bath", "key": "primarybath", "photo": true}, {"name": "Bedroom 2", "key": "bed2", "photo": true}, {"name": "Bedroom 3 and desk", "key": "bed3", "photo": true}, {"name": "Hall bath", "key": "bath2", "photo": true}, {"name": "Mud room and laundry", "key": "mud", "photo": true}, {"name": "Entry", "key": "entry", "photo": true}, {"name": "Garage", "key": "garage", "photo": false}];
 const LINKS=/*LINKS*/{"Great room": ["Kitchen", "Dining", "Front porch", "Mud room", "Primary bedroom", "Bedroom 3"], "Kitchen": ["Great room", "Dining", "Rear porch"], "Dining": ["Kitchen", "Great room", "Rear porch", "Bedroom 2"], "Primary bedroom": ["Primary bath", "Great room"], "Primary bath": ["Primary bedroom"], "Bedroom 2": ["Bath 2", "Dining"], "Bedroom 3": ["Bath 2", "Great room"], "Bath 2": ["Bedroom 2", "Bedroom 3"], "Mud room": ["Great room", "Garage"], "Front porch": ["Great room", "Front yard"], "Rear porch": ["Kitchen", "Dining"], "Front yard": ["Front porch"], "Garage": ["Mud room"]};
 const $=id=>document.getElementById(id);
 const viewer=$('viewer');
@@ -96,10 +110,12 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 viewer.insertBefore(renderer.domElement,viewer.firstChild);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(75,16/10,0.1,1000);
-const geo=new THREE.SphereGeometry(500,64,40); geo.scale(-1,1,1);
+const geo=new THREE.SphereGeometry(500,128,64); geo.scale(-1,1,1);
 const mat=new THREE.MeshBasicMaterial({color:0xffffff});
 scene.add(new THREE.Mesh(geo,mat));
-const loader=new THREE.TextureLoader(); const cache={};
+const loader=new THREE.TextureLoader(); const cache={}, hiCache={}, hiOrder=[];
+// sharp panoramas: mipmaps + anisotropic filtering, so the view stays crisp when zoomed out or looking up and down
+const prep=t=>{t.encoding=THREE.sRGBEncoding;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.anisotropy=renderer.capabilities.getMaxAnisotropy();};
 let cur=0, lon=180, lat=0, fov=75, hots=[];
 // plan heading (deg, 0 = toward the right of the plan, counter-clockwise positive) <-> viewer longitude
 const lonOf=h=>180-h, headOf=l=>180-l;
@@ -110,20 +126,27 @@ function draw(){
  camera.lookAt(dir(lon,lat)); renderer.render(scene,camera);
  const w=viewer.clientWidth,h=viewer.clientHeight;
  for(const ht of hots){const v=dir(ht.lon,-12).project(camera);const vis=v.z<1&&Math.abs(v.x)<0.95&&Math.abs(v.y)<0.9;ht.el.hidden=!vis;if(vis){ht.el.style.left=((v.x+1)/2*w)+'px';ht.el.style.top=((1-v.y)/2*h)+'px'}}
- const c=$('cone'); if(c){const p=PANOS[cur];c.setAttribute('transform',`translate(${p.x} ${36-p.y}) rotate(${-headOf(lon)})`)}
+ const p=PANOS[cur]; if(p) document.querySelectorAll('.cone').forEach(c=>c.setAttribute('transform',`translate(${p.x} ${36-p.y}) rotate(${-headOf(lon)})`))
 }
 function go(i,keepHeading){
  const from=PANOS[cur], to=PANOS[i]; cur=i;
  $('tag').textContent=to.name; $('loading').hidden=false;
  document.querySelectorAll('#chips .chip').forEach((c,k)=>c.setAttribute('aria-pressed',k===i));
- document.querySelectorAll('.dot').forEach((c,k)=>c.classList.toggle('on',k===i));
+ document.querySelectorAll('.dot').forEach(c=>c.classList.toggle('on',+c.dataset.i===i));
  if(!keepHeading) lon=lonOf(to.head); lat=0; fov=75;
  hots.forEach(h=>h.el.remove()); hots=[];
  for(const j of (LINKS[to.name]||[])){const k=PANOS.findIndex(p=>p.name===j); if(k<0) continue; const q=PANOS[k];
   const el=document.createElement('button'); el.type='button'; el.className='hot'; el.textContent=q.name; el.addEventListener('click',e=>{e.stopPropagation();go(k,true)}); el.addEventListener('pointerdown',e=>e.stopPropagation());
   viewer.appendChild(el); hots.push({el,lon:lonOf(Math.atan2(q.y-to.y,q.x-to.x)*180/Math.PI)})}
  const show=t=>{if(cur!==i)return; mat.map=t; mat.needsUpdate=true; $('loading').hidden=true; draw()};
- if(cache[i]) show(cache[i]); else loader.load(to.file,t=>{t.encoding=THREE.sRGBEncoding;t.minFilter=THREE.LinearFilter;cache[i]=t;show(t)},undefined,()=>{$('loading').textContent='This view could not be loaded.'});
+ const hiOK=to.hi&&renderer.capabilities.maxTextureSize>=8192;
+ const loadHi=()=>{ if(!hiOK) return; if(hiCache[i]){show(hiCache[i]);return}
+  loader.load(to.file.replace('.jpg','_8k.jpg'),t=>{prep(t);hiCache[i]=t;hiOrder.push(i);
+   while(hiOrder.length>2){const k=hiOrder.shift(); if(k!==cur){if(hiCache[k]){hiCache[k].dispose();delete hiCache[k]}}else hiOrder.push(k)}
+   show(t)}); };
+ if(hiCache[i]) show(hiCache[i]);
+ else if(cache[i]){show(cache[i]);loadHi()}
+ else loader.load(to.file,t=>{prep(t);cache[i]=t;show(t);loadHi()},undefined,()=>{$('loading').textContent='This view could not be loaded.'});
  draw();
 }
 // controls
@@ -138,21 +161,30 @@ viewer.addEventListener('wheel',e=>{e.preventDefault();fov=Math.max(35,Math.min(
 window.addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const s=6;if(e.key==='ArrowLeft'){lon-=s}else if(e.key==='ArrowRight'){lon+=s}else if(e.key==='ArrowUp'){lat+=s}else if(e.key==='ArrowDown'){lat-=s}else return;e.preventDefault();draw()});
 $('prev').addEventListener('click',()=>go((cur+PANOS.length-1)%PANOS.length));
 $('next').addEventListener('click',()=>go((cur+1)%PANOS.length));
-$('full').addEventListener('click',()=>{const p=document.fullscreenElement?document.exitFullscreen():(viewer.requestFullscreen?viewer.requestFullscreen():null);if(p&&p.catch)p.catch(()=>{})});
+const setFullLabel=()=>{const on=!!document.fullscreenElement||viewer.classList.contains('pfull');$('full').textContent=on?'Exit full screen':'Full screen'};
+const pseudo=on=>{viewer.classList.toggle('pfull',on);document.body.classList.toggle('pfull-on',on);setFullLabel();size()};
+$('full').addEventListener('click',()=>{
+ if(viewer.classList.contains('pfull')){pseudo(false);return}
+ if(document.fullscreenElement){const q=document.exitFullscreen();if(q&&q.catch)q.catch(()=>{});return}
+ // Real full screen when the page is allowed it; otherwise (inside an app frame, or on iPhone) fill the window instead.
+ if(document.fullscreenEnabled&&viewer.requestFullscreen){const t=setTimeout(()=>{if(!document.fullscreenElement)pseudo(true)},700);viewer.requestFullscreen().then(()=>clearTimeout(t)).catch(()=>{clearTimeout(t);pseudo(true)})}
+ else pseudo(true)});
+document.addEventListener('fullscreenchange',()=>{setFullLabel();size()});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&viewer.classList.contains('pfull'))pseudo(false)});
 ['pointerdown'].forEach(ev=>document.querySelectorAll('.tools button').forEach(b=>b.addEventListener(ev,e=>e.stopPropagation())));
 new ResizeObserver(size).observe(viewer);
 // room chips, plan, stills
 PANOS.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='chip';b.id='room-'+i;b.textContent=p.name;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>go(i));$('chips').appendChild(b)});
 const R=[[0,24,14,36,'Bed 2'],[0,12,9,24,'Bath'],[9,12,14,24,''],[0,0,14,12,'Bed 3'],[14,20,24,36,'Dining'],[24,20,40,36,'Kitchen'],[14,0,40,20,'Great room'],[40,8,44,20,''],[44,8,50,20,'WIC'],[50,8,58,20,'Bath'],[40,20,58,36,'Primary'],[40,0,58,8,'Mud'],[58,0,82,24,'Garage']];
-let svg='<svg viewBox="-3 -12 88 62" role="img" aria-label="Floor plan with tour stops"><rect class="porch" x="14" y="-10" width="20" height="10"/><rect class="porch" x="14" y="36" width="26" height="6"/>';
+function planSVG(mini){let svg=`<svg viewBox="-3 -12 88 62" role="img" aria-label="Floor plan with tour stops"><rect class="porch" x="14" y="-10" width="20" height="10"/><rect class="porch" x="14" y="36" width="26" height="6"/>`;
 for(const [a,b,c,d,n] of R){svg+=`<rect class="room" x="${a}" y="${36-d}" width="${c-a}" height="${d-b}"/>`;if(n)svg+=`<text x="${(a+c)/2}" y="${36-(b+d)/2+4.2}">${n}</text>`}
-svg+='<path class="out" d="M0 36H82V12H58V0H0Z"/><path id="cone" class="cone" d="M0 0L7 -3.6A8 8 0 0 1 7 3.6Z"/>';
-PANOS.forEach((p,i)=>{svg+=`<circle class="dot" data-i="${i}" cx="${p.x}" cy="${36-p.y}" r="1.5"><title>${p.name}</title></circle>`});
-$('plan').innerHTML=svg+'</svg>';
+svg+='<path class="out" d="M0 36H82V12H58V0H0Z"/><path class="cone" d="M0 0L7 -3.6A8 8 0 0 1 7 3.6Z"/>';
+PANOS.forEach((p,i)=>{svg+=`<circle class="dot" data-i="${i}" cx="${p.x}" cy="${36-p.y}" r="${mini?1.9:1.5}"><title>${p.name}</title></circle>`});
+return svg+'</svg>'}
+$('plan').innerHTML=planSVG(false); $('miniplan').innerHTML=planSVG(true);
+$('mini').addEventListener('pointerdown',e=>e.stopPropagation()); $('mini').addEventListener('wheel',e=>e.stopPropagation());
 document.querySelectorAll('.dot').forEach(d=>d.addEventListener('click',()=>go(+d.dataset.i)));
-let mode='photo';
-function stills(){$('grid').innerHTML='';for(const s of STILLS){const ph=mode==='photo'&&s.photo;const f=document.createElement('figure');f.innerHTML=`<a href="stills/${s.key}_${ph?'photo':'3d'}.jpg" target="_blank" rel="noopener"><img src="stills/${s.key}_${ph?'photo':'3d'}.jpg" alt="${s.name}" loading="lazy" width="1920" height="1080"></a><figcaption>${s.name}${mode==='photo'&&!s.photo?' (3D model)':''}</figcaption>`;$('grid').appendChild(f)}}
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.mode;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));stills()}));
+function stills(){$('grid').innerHTML='';for(const s of STILLS){const f=document.createElement('figure');const src=`stills/${s.key}_${s.photo?'photo':'3d'}.jpg`;f.innerHTML=`<a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${s.name}" loading="lazy" width="1920" height="1080"></a><figcaption>${s.name}</figcaption>`;$('grid').appendChild(f)}}
 stills();
 size(); if(PANOS.length) go(0);
 </script>
