@@ -401,7 +401,7 @@ const SPLAT_ONLY = false;
   $('#introLoad').textContent = '';
   window.__kitchenLoaded = true; document.dispatchEvent(new Event('kitchen-ready'));
   window.__walk = { renderer, composer, walk, camera };   // for timing checks
-  window.__movers = movers; window.__moveTo = moveTo; window.__partName = partName; window.__clash = clashOf; window.__pose = pose; window.__setSink = setSink; window.__statics = statics;
+  window.__movers = movers; window.__cull = () => { cullClosed(); updateFridgeLight(); }; window.__moveTo = moveTo; window.__partName = partName; window.__clash = clashOf; window.__pose = pose; window.__setSink = setSink; window.__statics = statics;
   if (quality === 'high') setTimeout(loadContents, 300);    // on Low, contents load with the first drawer or door opened
 })();
 
@@ -453,6 +453,20 @@ document.querySelectorAll('[data-sink]').forEach(b => b.onclick = () => setSink(
 // ---------- contents (plates, pots, fridge food...): a separate small GLB, loaded after the model (High) or on the
 // first drawer or door opened (Low). Each piece rides on the drawer or door named in its "mover" extra.
 let contentsState = null;
+const contentsSeen = new Set();
+function prepContents(mt) {
+  if (contentsSeen.has(mt)) return; contentsSeen.add(mt); mt.envMapIntensity = 0.8; if (mt.map) mt.map.anisotropy = 4;
+  if (mt.name === 'CK_shadow') {         // soft contact shadow under each item
+    mt.transparent = true; mt.depthWrite = false; mt.polygonOffset = true; mt.polygonOffsetFactor = mt.polygonOffsetUnits = -2; mt.envMapIntensity = 0; mt.defines = { ...mt.defines, USE_UV: '' };
+    mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = vec3( 0.02, 0.015, 0.01 ); diffuseColor.a = 0.55 * ( 1.0 - smoothstep( 0.35, 1.0, length( vUv * 2.0 - 1.0 ) ) );\n#include <opaque_fragment>'); };
+  } else if (mt.name === 'CK_glass') {          // clear glass: almost invisible face-on, brighter at the edges
+    mt.envMapIntensity = 1.4; mt.depthWrite = false; mt.side = THREE.DoubleSide; mt.forceSinglePass = true;
+    mt.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float ckF = pow( 1.0 - clamp( abs( dot( normal, normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.5 ); diffuseColor.a = mix( 0.02, 0.5, ckF ) + 0.25 * clamp( max( outgoingLight.r, outgoingLight.b ) - 0.8, 0.0, 1.0 );\n#include <opaque_fragment>'); };
+  } else if (quality === 'low') for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) {      // phones: half-size textures
+    const t = mt[k]; if (!t || !t.image || t.userData.half) continue; t.userData.half = 1;
+    const c = document.createElement('canvas'); c.width = t.image.width >> 1; c.height = t.image.height >> 1; c.getContext('2d').drawImage(t.image, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true;
+  }
+}
 async function loadContents() {
   if (contentsState || !kitchenLoaded) return; contentsState = 'loading';
   try {
@@ -463,7 +477,7 @@ async function loadContents() {
     g.scene.updateMatrixWorld(true);
     for (const o of list) {
       o.traverse(c => { if (c.isMesh) { c.userData.contents = 1; const ms = Array.isArray(c.material) ? c.material : [c.material];
-        ms.forEach(mt => { mt.envMapIntensity = 0.8; if (mt.map) mt.map.anisotropy = 4; }); } });
+        ms.forEach(mt => prepContents(mt)); } });
       const mv = o.userData.mover && byName.get(THREE.PropertyBinding.sanitizeNodeName(o.userData.mover));
       const world = o.matrixWorld.clone();
       if (mv) {                                                       // express in the mover's closed-pose frame
