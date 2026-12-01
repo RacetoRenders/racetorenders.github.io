@@ -35,6 +35,8 @@ button[aria-pressed="true"]{background:var(--brass);color:var(--brass-ink)}
 .outline,#vrSlot button{border:1px solid var(--line);background:rgba(0,0,0,.25);padding:9px 14px}
 .outline[aria-expanded="true"]{border-color:var(--brass);color:var(--brass)}
 #vrSlot{display:flex;align-items:center}
+#fsBtn{display:inline-flex;align-items:center;gap:7px}
+@media (max-width:700px){#fsBtn .lbl{display:none}}
 #vrSlot button{border-color:var(--brass);color:var(--brass);font-weight:600}
 #vrSlot button:disabled{border-color:var(--line);color:var(--muted);cursor:default}
 .solid{background:var(--brass);color:var(--brass-ink);font-weight:600;font-size:1rem;padding:13px 26px}
@@ -114,6 +116,7 @@ body.r2r #r2r-back{position:static!important;transform:none!important;visibility
   <div class="spacer"></div>
   <button id="finBtn" class="outline" aria-expanded="false" aria-controls="finishes">Colours &amp; sink</button>
   <button id="helpBtn" class="outline" aria-expanded="false" aria-controls="help">Help</button>
+  <button id="fsBtn" class="outline" hidden aria-label="Full screen" title="Full screen"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg><span class="lbl">Full screen</span></button>
   <button id="arBtn" class="outline" hidden>Walk with phone</button>
   <div id="vrSlot"></div>
 </div>
@@ -147,6 +150,7 @@ body.r2r #r2r-back{position:static!important;transform:none!important;visibility
   <div class="row"><span>Graphics</span>
     <div class="seg" id="qualityBtns" role="group" aria-label="Graphics quality"><button data-q="high" aria-pressed="true">High</button><button data-q="low" aria-pressed="false">Low</button></div></div>
   <div class="row"><span>Show measurements</span><div class="seg"><button id="measBtn" aria-pressed="false">On</button></div></div>
+  <p class="note" id="fsIos" hidden>On iPhone, use Share &gt; Add to Home Screen for full screen.</p>
   <p class="note" id="vrStatus"></p>
   <p class="note" id="arStatus"></p>
   <p class="note">Still assumed: the peninsula length (to 132″ from the back wall), the dining room depth and far wall, the ceiling at 90″, the soffit underside at 78″, and the window position. Sizes will shift once these are measured.</p>
@@ -843,6 +847,15 @@ function card(id) {                       // one card open at a time
     const open = c === id && $(c).hidden; $(c).hidden = !open; $(b).setAttribute('aria-expanded', String(open));
   }
 }
+// full screen, in every mode (hidden where the browser or the frame around the page doesn't allow it)
+{ const de = document.documentElement, b = $('#fsBtn'), can = document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? false, at = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (can && (de.requestFullscreen || de.webkitRequestFullscreen)) {
+    b.hidden = false; let worked = false;
+    const show = () => { const on = !!at(), t = on ? 'Exit full screen' : 'Full screen'; b.querySelector('.lbl').textContent = t; b.title = t; b.setAttribute('aria-label', t);
+      b.querySelector('path').setAttribute('d', on ? 'M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4' : 'M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4'); };
+    b.onclick = async () => { try { if (at()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await (de.requestFullscreen || de.webkitRequestFullscreen).call(de); } catch (e) { console.warn('full screen', e); if (!worked) b.hidden = true; } };
+    for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (at()) worked = true; show(); dispatchEvent(new Event('resize')); });     // Escape and the phone's back gesture land here too
+  } else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) $('#fsIos').hidden = false; }
 $('#measBtn').onclick = () => setMeasure(!measure); $('#measBtn').setAttribute('aria-pressed', String(measure));
 $('#helpBtn').onclick = () => card('#help'); $('#helpClose').onclick = () => card(null); $('#finBtn').onclick = () => card('#finishes');
 addEventListener('keydown', e => { if (e.key === 'Escape') { hideIntro(); card(null); } });
@@ -868,7 +881,7 @@ const arSpots = [spotAt('In the aisle', 58, 118, 56, 0), spotAt('At the sink', 5
 let arWas = null;
 const VR_START = { x: (108 - 58) * IN_M, z: -118 * IN_M, yaw: Math.PI };     // in the aisle, facing the back wall
 const xr = initXR({ renderer, scene: walk, rig, camera, movers, held, partsOf, moveTo, toggle, pointAt, grabStart, hitMover, blocked, loadContents,
-  applyScheme, setSink, SCHEMES, scheme: () => currentScheme, sink: () => sinkMode,
+  applyScheme, setSink, SCHEMES, scheme: () => currentScheme, sink: () => sinkMode, measure: () => measure,
   enter() { const from = { x: rig.position.x, z: rig.position.z, yaw, pitch }; hideIntro(); setMode('walk'); grab = null; $('#clearance').hidden = true;
     rig.position.set(VR_START.x, 0, VR_START.z); return { ...from, yaw: VR_START.yaw, backYaw: from.yaw }; },
   arStart: () => arSpots[$('#arSpot').value] || arSpots[0], arInside: on => { if (on !== arWas) { arWas = on; $('#arMsg').classList.toggle('warn', on); $('#arMsg').textContent = on ? 'You are inside a cabinet or the table here. Step back, or tap Recenter.' : 'Walk to move. Tap a door or drawer, or drag it open.'; } },

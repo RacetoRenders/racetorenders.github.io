@@ -334,7 +334,7 @@ export function initXR(k) {
       cx.fillStyle = '#c9a56a'; cx.font = '600 40px "Space Grotesk",system-ui,sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'left';
       cx.fillText('Cabinet colour', 44, 68); cx.fillText('Sink', 44, 408);
       cx.fillStyle = '#b4ada0'; cx.font = '400 28px Inter,system-ui,sans-serif'; cx.fillText('Touch a button with your fingertip', 44, 778);
-      cx.textAlign = 'right'; if (fps) cx.fillText(fps + ' fps', CW - 44, 778);
+      cx.textAlign = 'right'; if (fps && k.measure && k.measure()) cx.fillText(fps + ' fps', CW - 44, 778);
     }
     for (const b of buttons()) {
       const on = b.on(), dn = downBtn === b, hv = hoverBtn === b;
