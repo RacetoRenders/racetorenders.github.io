@@ -3,17 +3,17 @@
 <style>
 :root{
   --bg:#dfe9f2; --panel:rgba(255,255,255,.92); --ink:#1c2227; --muted:#5b6670; --line:rgba(20,30,40,.16);
-  --accent:#2f6f5e; --accent-ink:#ffffff; --sky:#bcd6ee; --shadow:0 4px 18px rgba(20,30,40,.18);
+  --accent:#FF2800; --accent-ink:#ffffff; --sky:#bcd6ee; --shadow:0 4px 18px rgba(20,30,40,.18);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#11161a; --panel:rgba(24,30,35,.92); --ink:#eef2f4; --muted:#a3adb5; --line:rgba(255,255,255,.16);
-    --accent:#6fc2aa; --accent-ink:#0c1512; --sky:#bcd6ee; --shadow:0 4px 18px rgba(0,0,0,.5);
+    --accent:#FF2800; --accent-ink:#ffffff; --sky:#bcd6ee; --shadow:0 4px 18px rgba(0,0,0,.5);
   }
 }
 :root[data-theme="dark"]{
   --bg:#11161a; --panel:rgba(24,30,35,.92); --ink:#eef2f4; --muted:#a3adb5; --line:rgba(255,255,255,.16);
-  --accent:#6fc2aa; --accent-ink:#0c1512; --sky:#bcd6ee; --shadow:0 4px 18px rgba(0,0,0,.5);
+  --accent:#FF2800; --accent-ink:#ffffff; --sky:#bcd6ee; --shadow:0 4px 18px rgba(0,0,0,.5);
 }
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
   font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -42,9 +42,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
   background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);touch-action:none;display:none}
 #stick i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--accent);opacity:.85}
 body.touch.walk #stick{display:block}
-#load{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;pointer-events:none}
-#load div{padding:10px 16px}
+#load{position:fixed;inset:0;z-index:9;background:#0c0f12 url(images/adu-exterior.jpg) center/cover no-repeat;transition:opacity .5s}
+#load:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,10,12,.82),rgba(8,10,12,.15) 55%,rgba(8,10,12,0))}
+#load.done{opacity:0;pointer-events:none}
 #load[hidden]{display:none}
+#lcard{position:absolute;z-index:1;left:clamp(16px,5vw,56px);right:16px;bottom:clamp(24px,7vh,64px);color:#fff;max-width:520px}
+#lcard img{height:30px;display:block;margin-bottom:18px}
+#lcard b{display:block;font-size:clamp(26px,4.4vw,40px);line-height:1.1;letter-spacing:-.01em}
+#loadmsg{display:block;margin-top:6px;color:rgba(255,255,255,.82);font-size:14px}
+#lbar{margin-top:14px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+#lbar i{display:block;height:100%;width:4%;background:#FF2800;transition:width .35s}
+#brand{position:fixed;z-index:5;left:16px;bottom:14px;display:block;padding:7px 12px;border-radius:12px;background:rgba(12,15,18,.62);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:var(--shadow);line-height:0}
+#brand img{height:26px;width:auto}
+@media (min-width:900px){#bottom{left:220px;right:220px}}
+@media (max-width:899px){#bottom{bottom:62px}#stick{bottom:170px}}
 @media (max-width:560px){.title span{display:none}.seg button,.chips button{padding:8px 10px}}
 </style>
 
@@ -53,12 +65,6 @@ body.touch.walk #stick{display:block}
 <div class="hud" id="top"><!-- r2r-back --><a href="../" id="r2r-back" style="align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(21,23,28,.85);color:#fff;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap">&larr; Race to Renders</a><!-- r2r-back -->
   <div class="card title"><b id="ttl">Garage apartment walkthrough</b><span id="sub"></span></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
-    <div class="card seg" role="group" aria-label="Layout">
-      <button id="L2" aria-pressed="false">Layout A</button>
-      <button id="L2m" aria-pressed="false">Cabinets to ceiling</button>
-      <button id="L2r" aria-pressed="false">Realistic</button>
-      <button id="L4" aria-pressed="false">Layout B (blockout)</button>
-    </div>
     <div class="card seg" role="group" aria-label="View">
       <button id="vWalk" aria-pressed="true">Walk</button>
       <button id="vDoll" aria-pressed="false">From above</button>
@@ -72,9 +78,10 @@ body.touch.walk #stick{display:block}
   <div class="card" id="help"></div>
 </div>
 <div id="stick" aria-hidden="true"><i></i></div>
-<div id="load"><div class="card" id="loadmsg">Loading the model…</div></div>
+<a id="brand" href="../" aria-label="Race to Renders"><img src="brand/logo-horizontal-on-dark.svg" alt="Race to Renders"></a>
+<div id="load"><div id="lcard"><img src="brand/logo-horizontal-on-dark.svg" alt="Race to Renders"><b>Garage apartment</b><span id="loadmsg">Loading the walkthrough…</span><div id="lbar"><i id="lbari"></i></div></div></div>
 
-<script>/* r2r cache-bust */(function(){var f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&/^models\//.test(u)&&u.indexOf("?")<0)u+="?v=1796104184-54a9";return f.call(this,u,o);};})();</script>
+<script>/* r2r cache-bust */(function(){var f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&/^models\//.test(u)&&u.indexOf("?")<0)u+="?v=1796125526-f0f1";return f.call(this,u,o);};})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
@@ -84,12 +91,12 @@ var FT=0.3048, F2=10, EYE=1.6, RAD=0.22;
 function P(x,y,z){return new THREE.Vector3(x*FT,(z||0)*FT,-y*FT);}   // plan feet (x right, y back, z up) to scene metres
 
 var LAYOUTS={
-  "2":{file:"models/cary_adu_opt2_baked.json", lm:"models/cary_adu_opt2_lm.jpg?v=1796104184-54a9", sub:"Layout A: living room at the street side, walk-in pantry beside the kitchen",
+  "2":{file:"models/cary_adu_opt2_baked.json", lm:"models/cary_adu_opt2_lm.jpg?v=1796125526-f0f1", sub:"Layout A: living room at the street side, walk-in pantry beside the kitchen",
     spots:[["Living",22.3,13.2,F2,16,1],["Kitchen",12.8,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
-  "2m":{file:"models/cary_adu_opt2m_baked.json", lm:"models/cary_adu_opt2m_lm.jpg?v=1796104184-54a9", sub:"Layout A with the upper cabinets taken up to the ceiling",
+  "2m":{file:"models/cary_adu_opt2m_baked.json", lm:"models/cary_adu_opt2m_lm.jpg?v=1796125526-f0f1", sub:"Layout A with the upper cabinets taken up to the ceiling",
     spots:[["Living",22.3,13.2,F2,16,1],["Kitchen",13.6,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
-  "2r":{file:"models/cary_adu_opt2r_baked.json", lm:"models/cary_adu_opt2r_lm.jpg?v=1796104184-54a9", assets:"models/cary_adu_opt2r_assets.json", real:true, sub:"Realistic: scanned furniture and props, scanned materials, rooms lit from the windows",
-    spots:[["Living",22.3,13.2,F2,16,1],["Kitchen",12.8,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
+  "2r":{file:"models/cary_adu_opt2r_baked.json", lm:"models/cary_adu_opt2r_lm.jpg?v=1796125526-f0f1", assets:"models/cary_adu_opt2r_assets.json", real:true, sub:"800 sq ft apartment over a two-car garage, with real furniture and materials",
+    spots:[["Living",17.5,12.8,F2,17.5,1],["Kitchen",12.8,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
   "4":{file:"models/cary_adu_opt4.json", sub:"Layout B (earlier option, plain blockout): bedrooms at the street side, great room across the back",
     spots:[["Living",15,18.3,F2,21,27],["Kitchen",13.2,18,F2,5,25.5],["Bedroom",8,9.6,F2,3,2.5],["Office",16.6,10,F2,19.5,2],["Bath",8.3,14.2,F2,2,14.2]]}
 };
@@ -325,31 +332,33 @@ function applyRoof(){ if(current) current.roof.forEach(function(o){o.visible=(mo
 
 function load(k,keep){
   var L=LAYOUTS[k]; cur=k;
-  document.getElementById("L2").setAttribute("aria-pressed",k==="2"); document.getElementById("L2m").setAttribute("aria-pressed",k==="2m"); document.getElementById("L2r").setAttribute("aria-pressed",k==="2r"); document.getElementById("L4").setAttribute("aria-pressed",k==="4");
   document.getElementById("sub").textContent=L.sub;
   try{history.replaceState(null,"","#layout-"+k);}catch(e){}
   buildChips();
   function show(m){
     if(current) scene.remove(current.root);
     current=m; scene.add(m.root); colliders=m.cols; LIGHTS.forEach(function(l){l.visible=!m.baked;}); applyRoof(); contactShadow(m); bakeMirrors(m); outdoors(m,function(){ if(current===m) envProbe(m); });
-    document.getElementById("load").hidden=true;
+    loadDone();
     if(!keep) go(L.spots[0]);
   }
   if(models[k]){show(models[k]);return;}
-  document.getElementById("load").hidden=false; document.getElementById("loadmsg").textContent="Loading layout "+k+"…";
+  LOADN=0; LOADT=L.assets?7:2; loadTick(0);
   var fail=function(){document.getElementById("loadmsg").textContent="The 3D model could not be loaded. Try reloading the page.";};
   fetchGLB(L.file).then(function(sc0){
-    if(L.lm) new THREE.TextureLoader().load(L.lm,function(t){
+    if(L.lm) new THREE.TextureLoader().load(L.lm,function(t){ loadTick(1);
       var m=prepBaked(sc0,t,!!L.real), fin=function(){models[k]=m; if(cur===k) show(m);};
       if(L.assets) fetchGLB(L.assets).then(function(a){prepAssets(a,m);fin();}).catch(fin); else fin();
     },undefined,fail);
     else{models[k]=prep(sc0); if(cur===k) show(models[k]);}
   }).catch(fail);
 }
+var LOADN=0, LOADT=2;
+function loadTick(n){ LOADN+=n; var b=document.getElementById("lbari"); if(b) b.style.width=Math.max(4,Math.min(100,Math.round(100*LOADN/LOADT)))+"%"; }
+function loadDone(){ var l=document.getElementById("load"); if(!l||l.classList.contains("done")) return; loadTick(LOADT); l.classList.add("done"); setTimeout(function(){l.hidden=true;},600); }
 function fetchGLB(file){            // models are published as JSON (scene description + base64 geometry); rebuild the binary glTF in memory
-  return fetch(file).then(function(r){if(!r.ok) throw 0; return r.json();}).then(function(d){
+  return fetch(file).then(function(r){if(!r.ok) throw 0; return r.json();}).then(function(d){ loadTick(1);
     if(!d.more||!d.more.length) return d;            // a large model is split over several files
-    return Promise.all(d.more.map(function(f){return fetch(f).then(function(r){if(!r.ok) throw 0; return r.json();});}))
+    return Promise.all(d.more.map(function(f){return fetch(f).then(function(r){if(!r.ok) throw 0; return r.json();}).then(function(q){loadTick(1);return q;});}))
       .then(function(ps){d.raw=atob(d.bin)+ps.map(function(q){return atob(q.bin);}).join(""); return d;});
   }).then(function(d){
     var enc=new TextEncoder().encode(d.json), jl=Math.ceil(enc.length/4)*4, raw=d.raw||atob(d.bin), bl=Math.ceil(raw.length/4)*4;
@@ -386,7 +395,7 @@ function prepAssets(root,m){        // scanned furniture and props: their own te
   var an=renderer.capabilities.getMaxAnisotropy();
   root.traverse(function(o){
     if(!o.isMesh) return;
-    if(/^COL_/.test(o.name||"")||(o.material&&o.material.name==="Collider")){ o.visible=false; m.cols.push(o); return; }
+    if(/^COL_/.test(o.name||"")||(o.material&&o.material.name==="Collider")){ o.visible=false; o.userData.box=1; m.cols.push(o); return; }
     var s=o.material, t=s.map||null, mm=new THREE.MeshBasicMaterial({map:t,color:t?new THREE.Color(1,1,1):s.color.clone(),vertexColors:!!o.geometry.attributes.color,side:THREE.DoubleSide});
     mm.color.multiplyScalar(1.25);
     if(t){ t.encoding=THREE.sRGBEncoding; t.anisotropy=an; t.needsUpdate=true; }
@@ -455,10 +464,6 @@ sEl.addEventListener("pointermove",function(e){ if(e.pointerId===sId) sMove(e); 
 function sUp(e){ if(e.pointerId===sId){sId=null; stick.x=stick.y=0; knob.style.transform="";} }
 sEl.addEventListener("pointerup",sUp); sEl.addEventListener("pointercancel",sUp);
 
-document.getElementById("L2").onclick=function(){load("2",mode!=="walk");};
-document.getElementById("L2m").onclick=function(){load("2m",mode!=="walk");};
-document.getElementById("L2r").onclick=function(){load("2r",mode!=="walk");};
-document.getElementById("L4").onclick=function(){load("4",mode!=="walk");};
 document.getElementById("vWalk").onclick=function(){setMode("walk");};
 document.getElementById("vDoll").onclick=function(){setMode("doll");};
 (function(){            // full screen: the whole page, so the buttons stay on top; hidden where the browser or the host frame does not allow it
@@ -476,11 +481,18 @@ document.getElementById("vDoll").onclick=function(){setMode("doll");};
 // ---- walking: floor following and simple wall collision
 var ray=new THREE.Raycaster(), DOWN=new THREE.Vector3(0,-1,0), tmp=new THREE.Vector3();
 function onStair(){var x=pos.x/FT,y=-pos.z/FT; return x>23.75&&x<27.75&&y>4.4&&y<17.6;}
+var _bx=new THREE.Box3(), _bp=new THREE.Vector3();
+function freeCols(){          // a furniture box the walker is already standing in never traps it: it can walk out of it
+  return colliders.filter(function(o){
+    if(!o.userData.box) return true;
+    _bx.setFromObject(o); _bx.expandByScalar(-0.01); return !_bx.containsPoint(_bp.set(pos.x,feet+0.5,pos.z));
+  });
+}
 function blocked(dir,dist){
-  var hs=onStair()?[0.95,1.45]:[0.5,0.95,1.45];
+  var hs=onStair()?[0.95,1.45]:[0.5,0.95,1.45], cs=freeCols();
   for(var i=0;i<hs.length;i++){
     ray.set(tmp.set(pos.x,feet+hs[i],pos.z),dir); ray.far=RAD+dist;
-    if(ray.intersectObjects(colliders,false).length) return true;
+    if(ray.intersectObjects(cs,false).length) return true;
   }
   return false;
 }
@@ -517,7 +529,7 @@ function resize(){var w=stage.clientWidth,h=stage.clientHeight; renderer.setSize
 window.addEventListener("resize",resize); resize();
 window.__adu={view:function(a){go(a); if(a[6]!==undefined) pitch=a[6];},go:go,load:load,setMode:setMode,state:function(){return {x:pos.x/FT,y:-pos.z/FT,z:feet/FT,cur:cur,loaded:!!current};},keys:keys};
 setMode("walk");
-load(/layout-4/.test(location.hash)?"4":(/more-cabinets|layout-2m/.test(location.hash)?"2m":(/#(layout-2|plain)$/.test(location.hash)?"2":"2r")));      // the realistic version opens by default (asked 2026-11-30)
+load("2r");      // only the realistic version now (asked 2026-12-01: no layout options)
 frame();
 })();
 </script>
