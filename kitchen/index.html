@@ -3,126 +3,107 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kitchen Walkthrough</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
 <style>
-/* Layout: full-screen 3D stage; one slim bar on top, cards that drop from its right end, an intro over the left side on arrival, two thumb pads on phones */
-:root{
-  --charcoal:#1d2023; --panel:rgba(24,26,29,.86); --line:rgba(236,230,218,.16);
-  --offwhite:#ece6da; --muted:#b4ada0; --brass:#c9a56a; --brass-ink:#1d1a14;
-  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,sans-serif;
-  color-scheme:dark;
-}
+/* Layout: full-screen 3D stage; title card top left, view buttons top right, start points along the bottom, logo bottom left (the shared Race to Renders tour look) */
+:root{--charcoal:#11161a;--panel:rgba(24,30,35,.92);--ink:#eef2f4;--muted:#a3adb5;--line:rgba(255,255,255,.16);--accent:#FF2800;--accent-ink:#fff;--shadow:0 4px 18px rgba(0,0,0,.5);color-scheme:dark;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 [hidden]{display:none!important}
-html,body{height:100%}
-body{background:var(--charcoal);color:var(--offwhite);font-family:var(--body);overflow:hidden;touch-action:none}
-#stage{position:fixed;inset:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--charcoal);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{touch-action:none}
+#stage{position:fixed;inset:0;cursor:grab}
 #stage canvas{display:block;width:100%;height:100%;outline:none}
-#stage,#stage canvas,#joy,#lookPad{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-html,body{overscroll-behavior:none}
-.bar{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
-  padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px;
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
-  background:linear-gradient(var(--panel),rgba(24,26,29,.55));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-h1{font-family:var(--display);font-weight:600;font-size:1.05rem;margin:0;letter-spacing:.01em;white-space:nowrap}
-h1 small{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.8rem;margin-left:6px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:rgba(0,0,0,.25)}
-button{font:500 .85rem/1 var(--body);color:var(--offwhite);background:transparent;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap}
-button:hover{background:rgba(236,230,218,.08)}
-button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
-button[aria-pressed="true"]{background:var(--brass);color:var(--brass-ink)}
-.spacer{flex:1}
-.outline,#vrSlot button{border:1px solid var(--line);background:rgba(0,0,0,.25);padding:9px 14px}
-.outline[aria-expanded="true"]{border-color:var(--brass);color:var(--brass)}
-#vrSlot{display:flex;align-items:center}
-#fsBtn{display:inline-flex;align-items:center;gap:7px}
-@media (max-width:700px){#fsBtn .lbl{display:none}}
-#vrSlot button{border-color:var(--brass);color:var(--brass);font-weight:600}
-#vrSlot button:disabled{border-color:var(--line);color:var(--muted);cursor:default}
-.solid{background:var(--brass);color:var(--brass-ink);font-weight:600;font-size:1rem;padding:13px 26px}
-.solid:hover{background:#d8b67d}
-.card{position:fixed;z-index:6;right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 66px);
-  width:min(340px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100% - 90px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;
-  font-size:.86rem;line-height:1.5;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:pan-y}
-#finishes{width:min(300px,calc(100vw - 32px))}
+#stage,#stage canvas,#joy{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hud{position:fixed;z-index:5;display:flex;gap:8px;align-items:flex-start}
+#top{top:calc(var(--st) + 12px);left:calc(var(--sl) + 16px);right:calc(var(--sr) + 16px);justify-content:space-between;flex-wrap:wrap;pointer-events:none}
+#top>*,#top .card{pointer-events:auto}
+#tools{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.title{padding:8px 12px;max-width:min(100%,420px)}
+.title b{display:block;font-size:15px}
+.title span{color:var(--muted);font-size:12.5px}
+button{font:inherit;color:var(--ink);background:transparent;border:0;border-radius:9px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--line)}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"],button[aria-pressed="true"]:hover{background:var(--accent);color:var(--accent-ink);font-weight:600}
+button[aria-expanded="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+.seg{display:flex;padding:4px;gap:4px}
+#vrSlot{display:contents}
+#vrSlot button{font-weight:600} #vrSlot button:disabled{color:var(--muted);cursor:default;font-weight:400}
+.outline{border:1px solid var(--line)}
+#bottom{left:calc(var(--sl) + 16px);right:calc(var(--sr) + 16px);bottom:calc(var(--sb) + 14px);flex-direction:column;align-items:center;pointer-events:none}
+#bottom>*{pointer-events:auto}
+.chips{display:flex;gap:2px;padding:4px;max-width:100%;overflow-x:auto;box-sizing:border-box;touch-action:pan-x;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.drop{position:fixed;z-index:7;right:calc(var(--sr) + 16px);top:calc(var(--dropTop,66px));width:min(340px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100% - var(--dropTop,66px) - 80px);overflow:auto;padding:14px;font-size:14px;line-height:1.5;touch-action:pan-y}
+.drop h2{font-size:12.5px;color:var(--muted);margin:0 0 6px;font-weight:600}
+.drop p{margin:0 0 8px}.drop p.note{color:var(--muted)}.drop p:last-child{margin:0}
+.drop .close{position:absolute;top:6px;right:6px;padding:5px 9px;color:var(--muted)}
+.how{display:grid;gap:8px;margin:0 0 10px}.how div{display:grid;grid-template-columns:74px 1fr;gap:8px}.how b{color:var(--muted);font-weight:600}.how .here b{color:var(--ink)}
 .swatches{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
 .swatches:last-child{margin-bottom:0}
-.swatches button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:.82rem;text-align:left}
+.swatches button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:9px 10px;font-size:14px;text-align:left}
 .swatches i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.45);flex:none}
+#viewsMenu{width:auto;min-width:150px;padding:4px;display:grid;gap:4px}#viewsMenu button{text-align:left}
+#options{width:min(300px,calc(100vw - 32px))}
 .row{display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px}
-#intro{position:fixed;inset:0;z-index:8;display:flex;align-items:flex-end;pointer-events:none;
-  background:linear-gradient(90deg,rgba(20,21,23,.86) 0,rgba(20,21,23,.62) 34%,rgba(20,21,23,0) 68%);transition:opacity .5s}
-#intro.gone{opacity:0}
-#intro .inner{pointer-events:auto;max-width:430px;padding-block:24px calc(env(safe-area-inset-bottom,0px) + 40px);
-  padding-left:max(40px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-#intro h2{font-family:var(--display);font-weight:600;font-size:clamp(2.2rem,5.2vw,3.4rem);line-height:1.02;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
-#intro .lede{font-size:1.02rem;line-height:1.5;margin:0 0 22px}
-.how{display:grid;gap:10px;margin-bottom:24px;font-size:.86rem;line-height:1.5;color:#d6cfc1}
-.how div{display:grid;grid-template-columns:78px 1fr;gap:10px}
-.how b{font-family:var(--display);font-weight:600;color:var(--muted)}
-.how .here b{color:var(--brass)} .how .here{color:var(--offwhite)}
-.go{display:flex;align-items:center;gap:14px;flex-wrap:wrap} #introLoad{color:var(--muted);font-size:.86rem}
-body.intro .bar{visibility:hidden} body.intro #joy,body.intro #lookPad,body.intro #motionBtn,body.intro #status{visibility:hidden}
-@media (max-width:700px){#intro{background:linear-gradient(0deg,rgba(20,21,23,.94) 0,rgba(20,21,23,.8) 52%,rgba(20,21,23,0) 88%)}
-  #intro .inner{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-bottom:calc(env(safe-area-inset-bottom,0px) + 28px)}
-  .how{font-size:.8rem;gap:8px} .how div{grid-template-columns:66px 1fr}}
-.card h2{font-family:var(--display);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);margin:0 0 4px;font-weight:600}
-.card p{margin:0 0 6px;color:var(--offwhite)}
-.card p.note{color:var(--muted);margin:0}
-.card .close{position:absolute;top:4px;right:4px;padding:6px 9px;color:var(--muted)}
-kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:2px 5px;color:var(--offwhite)}
-#status{position:fixed;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none;font-family:var(--display);color:var(--muted);font-size:1rem;text-align:center;padding:0 24px}
-#clearance{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
-  max-width:min(560px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 16px;
-  font-size:.82rem;text-align:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#clearance b{color:var(--brass)}
-@media (pointer:coarse){#clearance{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}}
-#joy{position:fixed;z-index:4;right:max(24px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
-  width:116px;height:116px;border-radius:50%;border:1px solid var(--line);background:rgba(24,26,29,.5);touch-action:none}
-#lookPad{position:fixed;z-index:4;left:max(24px,calc(env(safe-area-inset-left,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
-  width:116px;height:116px;border-radius:50%;border:1px dashed var(--line);background:rgba(24,26,29,.35);touch-action:none}
-#lookPad i{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:2px solid var(--offwhite);opacity:.8}
-#lookPad span,#joy span{position:absolute;left:50%;transform:translateX(-50%);top:-28px;padding:4px 10px;border-radius:999px;background:rgba(24,26,29,.72);font-size:.75rem;line-height:1;color:var(--offwhite)}
-#ar{position:fixed;inset:0;z-index:9;pointer-events:none;color:var(--offwhite)}
-#arMsg{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);padding:7px 14px;border-radius:999px;background:var(--panel);font-size:.8rem;max-width:90%;text-align:center}
+.row .seg{border:1px solid var(--line);border-radius:12px}
+kbd{font:500 12px/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 4px}
+#status{position:fixed;inset:0;display:grid;place-items:center;z-index:3;pointer-events:none;color:var(--muted);text-align:center;padding:0 24px}
+#clearance{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 72px);max-width:min(560px,calc(100vw - 32px));box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:13px;text-align:center;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+body.touch #clearance{bottom:calc(var(--sb) + 240px)}
+#joy{position:fixed;left:calc(var(--sl) + 20px);bottom:calc(var(--sb) + 120px);width:104px;height:104px;border-radius:50%;z-index:6;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);display:none}
+#joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--accent);opacity:.85}
+body.touch.walk #joy{display:block}
+#brand{position:fixed;z-index:5;left:calc(var(--sl) + 16px);bottom:calc(var(--sb) + 14px);display:block;padding:7px 12px;border-radius:12px;background:rgba(12,15,18,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:var(--shadow);line-height:0}
+#brand img{height:26px;width:auto}
+#load{position:fixed;inset:0;z-index:9;background:#0c0f12 url(images/kitchen-sand.jpg) center/cover no-repeat;transition:opacity .5s}
+#load:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(8,10,12,.82),rgba(8,10,12,.15) 55%,rgba(8,10,12,0))}
+#load.done{opacity:0;pointer-events:none}
+#lcard{position:absolute;z-index:1;left:clamp(16px,5vw,56px);right:16px;bottom:clamp(24px,7vh,64px);color:#fff;max-width:520px}
+#lcard img{height:30px;display:block;margin-bottom:18px}
+#lcard b{display:block;font-size:clamp(26px,4.4vw,40px);line-height:1.1;letter-spacing:-.01em}
+#loadmsg{display:block;margin-top:6px;color:rgba(255,255,255,.82);font-size:14px}
+#lbar{margin-top:14px;height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}
+#lbar i{display:block;height:100%;width:4%;background:#FF2800;transition:width .35s}
+#ar{position:fixed;inset:0;z-index:9;pointer-events:none}
+#arMsg{position:absolute;left:50%;top:calc(var(--st) + 14px);transform:translateX(-50%);padding:7px 14px;border-radius:12px;background:var(--panel);font-size:13px;max-width:90%;text-align:center}
 #arMsg.warn{background:#8a3f36}
-.arRow{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto}
-.arRow .outline,.arRow select{background:var(--panel);padding:11px 14px;font:500 .85rem var(--body);color:var(--offwhite);border:1px solid var(--line);border-radius:999px}
-#motionBtn{position:fixed;z-index:4;right:max(16px,calc(env(safe-area-inset-right,0px) + 16px));bottom:calc(env(safe-area-inset-bottom,0px) + 184px);background:var(--panel);border:1px solid var(--line)}
-
-#joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--brass);opacity:.9}
-.only-touch{display:none}
-@media (pointer:coarse){.only-touch{display:block}.only-fine{display:none}}
-@media (max-width:700px){.bar{gap:8px}.bar h1{flex:1 0 100%}.bar .seg button,.bar .outline,#vrSlot button{padding:8px 10px;font-size:.78rem}.spacer{display:none}.card{top:calc(env(safe-area-inset-top,0px) + 138px);max-height:calc(100% - 150px)}}
-#r2r-back{display:inline-block;margin:0 0 10px;color:var(--brass);font-weight:600;text-decoration:none}
-#r2r-back:hover,#r2r-back:focus-visible{text-decoration:underline}
+.arRow{position:absolute;left:12px;right:12px;bottom:calc(var(--sb) + 16px);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto}
+.arRow .outline,.arRow select{background:var(--panel);padding:11px 14px;font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:12px}
+.only-touch{display:none} @media (pointer:coarse){.only-touch{display:block}}
+@media (min-width:900px){#bottom{left:220px;right:220px}}
+@media (max-width:899px){#bottom{left:calc(var(--sl) + 146px);right:calc(var(--sr) + 12px)}#brand{padding:7px 10px}#brand img{height:18px}.title span{display:none}}
+@media (max-width:560px){.title span{display:none}button{padding:8px 10px}.title{padding:7px 10px}.swatches button{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <div id="stage" aria-label="3D view of the kitchen"></div>
 <div id="status">Loading the kitchen…</div>
 
-<div class="bar">
-  <h1>European Kitchen</h1>
-  <div class="seg" role="group" aria-label="View mode">
-    <button id="modeWalk" aria-pressed="true">Walk around</button>
-    <button id="modeSplat" aria-pressed="false">3D splat</button>
-    <button id="modePano" aria-pressed="false">360° views</button>
+<div class="hud" id="top">
+  <div class="card title"><b>European kitchen</b><span>A full-size kitchen you can walk through and open</span></div>
+  <div id="tools">
+    <div class="card seg" role="group" aria-label="View">
+      <button id="modeWalk" aria-pressed="true">Walk</button>
+      <button id="modeDoll" aria-pressed="false">From above</button>
+      <button id="fsBtn" aria-pressed="false" title="Full screen (F)" hidden>&#x26F6; Full screen</button>
+    </div>
+    <div class="card seg">
+      <button id="viewsBtn" aria-expanded="false" aria-controls="viewsMenu">More views</button>
+      <button id="finBtn" aria-expanded="false" aria-controls="options">Options</button>
+      <button id="arBtn" hidden>Walk with phone</button>
+      <div id="vrSlot"></div>
+      <button id="helpBtn" aria-expanded="false" aria-controls="help" aria-label="Help" title="Help">?</button>
+    </div>
   </div>
-  <div class="seg" id="panoBtns" role="group" aria-label="360 viewpoint" hidden>
-    <button data-pano="0" aria-pressed="true">Dining side</button>
-    <button data-pano="1" aria-pressed="false">In the aisle</button>
-    <button data-pano="2" aria-pressed="false">At the range</button>
-  </div>
-  <div class="spacer"></div>
-  <button id="finBtn" class="outline" aria-expanded="false" aria-controls="finishes">Colours &amp; sink</button>
-  <button id="helpBtn" class="outline" aria-expanded="false" aria-controls="help">Help</button>
-  <button id="fsBtn" class="outline" hidden aria-label="Full screen" title="Full screen"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg><span class="lbl">Full screen</span></button>
-  <button id="arBtn" class="outline" hidden>Walk with phone</button>
-  <div id="vrSlot"></div>
 </div>
 
-<div class="card" id="finishes" hidden>
+<div class="card drop" id="viewsMenu" role="group" aria-label="More views" hidden>
+  <button id="modePano" aria-pressed="false">360° views</button>
+  <button id="modeSplat" aria-pressed="false">3D splat</button>
+</div>
+
+<div class="card drop" id="options" hidden>
   <h2>Cabinet colour</h2>
   <div class="swatches" id="schemeBtns" role="group" aria-label="Cabinet colour">
     <button data-scheme="B" aria-pressed="true"><i style="background:#bdb3a2"></i>Sand</button>
@@ -139,39 +120,32 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
   </div>
 </div>
 
-<div class="card" id="help" hidden>
-  <!-- r2r-back --><a href="../" id="r2r-back" hidden>&larr; Race to Renders</a><!-- r2r-back -->
+<div class="card drop" id="help" hidden>
   <button class="close" id="helpClose" aria-label="Hide help">✕</button>
-  <h2 id="helpTitle">Walk around</h2>
+  <h2 id="helpTitle">Walk</h2>
+  <div class="how" id="helpHow">
+      <div data-dev="desktop"><b>Computer</b><span>Drag to look. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys to walk, <kbd>Shift</kbd> to go faster, <kbd>Q</kbd> and <kbd>E</kbd> to turn, <kbd>F</kbd> for full screen.</span></div>
+      <div data-dev="phone"><b>Phone</b><span>Drag to look. Use the round pad to walk. In Chrome on Android, Walk with phone lets you walk for real.</span></div>
+      <div data-dev="vr"><b>Quest 3</b><span>Open this page in the Quest Browser and choose Enter VR. Put the controllers down: pinch or grip a handle to pull it. To move, point at the floor with your index finger and close your hand (or flick it). Touch the panel to change finishes.</span></div>
+  </div>
   <div id="helpWalk">
     <p>Drag a drawer, door, the fridge, the dishwasher or the oven to open it, or tap it to open and close it fully. The corner cabinet is a lazy susan: drag its door sideways, or tap to turn it a quarter.</p>
     <p>Anything that would hit something else stops where it touches.</p>
   </div>
   <p id="helpSplat" hidden>A Gaussian splat trained from 408 photo-quality renders. You can walk through it the same way; doors, colours and the sink stay fixed. On phones it loads a lighter version.</p>
+  <p id="helpDoll" hidden>Drag to turn the model. Scroll or pinch to zoom.</p>
   <p id="helpPano" hidden>Drag to look around. Pinch or scroll to zoom. These are full renders from 1.6 m eye height.</p>
   <div class="row"><span>Graphics</span>
     <div class="seg" id="qualityBtns" role="group" aria-label="Graphics quality"><button data-q="high" aria-pressed="true">High</button><button data-q="low" aria-pressed="false">Low</button></div></div>
   <div class="row"><span>Show measurements</span><div class="seg"><button id="measBtn" aria-pressed="false">On</button></div></div>
   <p class="note" id="fsIos" hidden>On iPhone, use Share &gt; Add to Home Screen for full screen.</p>
+  <div class="row only-touch"><span>Turn the phone to look</span> <button id="motionBtn" class="outline" aria-pressed="false">Use phone motion</button></div>
   <p class="note" id="vrStatus"></p>
   <p class="note" id="arStatus"></p>
   <p class="note">Still assumed: the peninsula length (to 132″ from the back wall), the dining room depth and far wall, the ceiling at 90″, the soffit underside at 78″, and the window position. Sizes will shift once these are measured.</p>
 </div>
 
-<section id="intro" aria-label="Introduction">
-  <div class="inner">
-    <h2>European Kitchen</h2>
-    <p class="lede">A full-size kitchen you can walk through before it is built. Open the drawers, change the finishes, and step inside in VR.</p>
-    <div class="how">
-      <div data-dev="desktop"><b>Computer</b><span>Drag to look. <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys to walk. Drag a front to open it.</span></div>
-      <div data-dev="phone"><b>Phone</b><span>Drag to look. Right pad to walk. Tap a drawer or door to open it. In Chrome on Android, <b>Walk with phone</b> lets you walk for real.</span></div>
-      <div data-dev="vr"><b>Quest 3</b><span>Open this page in the Quest Browser and choose Enter VR. Put the controllers down: pinch or grip a handle to pull it. To move, point at the floor with your index finger and close your hand (or flick it). Touch the panel to change finishes.</span></div>
-    </div>
-    <div class="go"><button id="introGo" class="solid">Walk in</button><span id="introLoad">Loading the kitchen…</span></div>
-  </div>
-</section>
-<div id="joy" class="only-touch" aria-hidden="true"><span>walk</span><i></i></div>
-<div id="lookPad" class="only-touch" aria-hidden="true"><span>look</span><i></i></div>
+<div id="joy" aria-hidden="true"><i></i></div>
 <div id="ar" hidden>
   <div id="arMsg" role="status">Hold the phone upright and walk. Tap a door or drawer, or drag it open.</div>
   <div class="arRow">
@@ -181,7 +155,17 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
     <button id="arLeave" class="outline">Leave</button>
   </div>
 </div>
-<button id="motionBtn" class="only-touch" aria-pressed="false">Use phone motion</button>
+<div class="hud" id="bottom">
+  <div class="card chips" id="spotBtns" role="group" aria-label="Start points"></div>
+  <div class="card chips" id="panoBtns" role="group" aria-label="360 viewpoint" hidden>
+    <button data-pano="0" aria-pressed="true">Dining side</button>
+    <button data-pano="1" aria-pressed="false">In the aisle</button>
+    <button data-pano="2" aria-pressed="false">At the range</button>
+  </div>
+</div>
+<a id="brand" href="https://racetorenders.com/" target="_blank" rel="noopener" aria-label="Race to Renders"><img src="brand/logo-horizontal-on-dark.svg" alt="Race to Renders"></a>
+<div id="load"><div id="lcard"><img src="brand/logo-horizontal-on-dark.svg" alt="Race to Renders"><b>European kitchen</b><span id="loadmsg" role="status">Loading the kitchen…</span><div id="lbar"><i id="lbari"></i></div></div></div>
+<script>if (/(^|\.)racetorenders\.com$/.test(location.hostname)) { const b = document.getElementById('brand'); b.href = '../'; b.removeAttribute('target'); b.removeAttribute('rel'); }</script>
 <div id="clearance" role="status" hidden></div>
 
 <script type="importmap">
@@ -267,8 +251,7 @@ const EYE = 1.6;
 const IN_M = 0.0254;
 const aim = (x, y, tx, ty) => Math.atan2((108 - x) * IN_M - (108 - tx) * IN_M, y * IN_M * -1 + ty * IN_M);   // yaw that looks from plan (x, y) to (tx, ty)
 const START = { x: 60, y: 130 };                        // at the open end of the aisle
-const YAW_INTRO = aim(START.x, START.y, 30, 0), YAW_START = aim(START.x, START.y, 50, 0);
-let yaw = innerWidth > 700 ? YAW_INTRO : YAW_START, pitch = innerWidth > 700 ? -0.1 : -0.3, introTurn = 0;
+let yaw = aim(START.x, START.y, 50, 0), pitch = -0.12;
 rig.position.set((108 - START.x) * IN_M, 0, -START.y * IN_M);
 camera.position.y = EYE;
 
@@ -279,18 +262,20 @@ const BLOCKS = [
   [148, 204, 59, 151],    // dining table
   [0, 38, 92, 146],       // fridge column (28" deep)
 ];
-function blocked(px, pz) {
-  const x = 108 - px / IN_M, y = -pz / IN_M;
-  if (x < WALK.x0 || x > WALK.x1 || y < WALK.y0 || y > WALK.y1) return true;
-  return BLOCKS.some(([a, b, c, d]) => x > a && x < b && y > c && y < d);
+const inBlock = ([a, b, c, d], x, y) => x > a && x < b && y > c && y < d;
+function blocked(px, pz, fx, fz) {       // fx, fz = where the walker stands: a box it is already inside never traps it
+  const x = 108 - px / IN_M, y = -pz / IN_M, from = fx !== undefined, X = 108 - fx / IN_M, Y = -fz / IN_M;
+  const out = (a, b) => Math.max(WALK.x0 - a, a - WALK.x1, WALK.y0 - b, b - WALK.y1, 0);
+  if (out(x, y) > 0 && !(from && out(X, Y) > 0 && out(x, y) < out(X, Y))) return true;
+  return BLOCKS.some(b => inBlock(b, x, y) && !(from && inBlock(b, X, Y)));
 }
 window.__setView = (x, z, y, p) => { rig.position.set(x, 0, z); yaw = y; pitch = p; };   // for scripted screenshots and tests
 window.__getView = () => ({ yaw, pitch, x: rig.position.x, z: rig.position.z });
 function clampRig(px, pz) {           // slide along obstacles instead of stopping dead
   const nx = rig.position.x, nz = rig.position.z;
-  if (!blocked(nx, nz)) return;
-  if (!blocked(nx, pz)) { rig.position.z = pz; return; }
-  if (!blocked(px, nz)) { rig.position.x = px; return; }
+  if (!blocked(nx, nz, px, pz)) return;
+  if (!blocked(nx, pz, px, pz)) { rig.position.z = pz; return; }
+  if (!blocked(px, nz, px, pz)) { rig.position.x = px; return; }
   rig.position.x = px; rig.position.z = pz;
 }
 
@@ -299,10 +284,22 @@ draco.setDecoderPath('draco/');
 draco.setDecoderConfig({ type: 'js' });   // plain-JS decoder: no WebAssembly needed
 const loader = new GLTFLoader();
 loader.setDRACOLoader(draco);
-// The model ships as base64 text (binary .glb files aren't served here); decode it and hand the bytes to the loader.
-async function loadGLB(url) {
+let loadN = 0; const LOAD_T = 100;
+function loadTick(n) { loadN += n; const b = $('#lbari'); if (b) b.style.width = Math.max(4, Math.min(100, Math.round(100 * loadN / LOAD_T))) + '%'; }
+function loadDone() { const l = $('#load'); if (!l || l.classList.contains('done')) return; loadTick(LOAD_T); l.classList.add('done'); setTimeout(() => { l.hidden = true; }, 600); }
+function loadFail(msg) { $('#loadmsg').textContent = msg; setTimeout(loadDone, 2500); }
+// fetch as text, moving the bar as the bytes arrive (share = how much of the bar this file is worth)
+async function fetchText(url, share = 0) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
-  const bin = atob((await r.text()).replace(/\s+/g, ''));
+  const total = /gzip|br|zstd/.test(r.headers.get('content-encoding') || '') ? 0 : +r.headers.get('content-length') || 0;
+  if (!share || !r.body || !total) { const t = await r.text(); loadTick(share); return t; }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let t = '', got = 0, used = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; got += value.length; t += dec.decode(value, { stream: true }); const k = share * Math.min(1, got / total) - used; if (k > share / 50) { loadTick(k); used += k; } }
+  loadTick(share - used); return t + dec.decode();
+}
+// The model ships as base64 text (binary .glb files aren't served here); decode it and hand the bytes to the loader.
+async function loadGLB(url, share) {
+  const bin = atob((await fetchText(url, share)).replace(/\s+/g, ''));
   const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Promise((res, rej) => loader.parse(bytes.buffer, '', res, rej));
 }
@@ -331,18 +328,19 @@ let kitchenLoaded = false;
 let gltfRoot = null;
 // Lightmaps for a bake (lm/ = the main model, lm_fh/ = the farmhouse-sink parts) and material set-up for baked meshes.
 const texLoad = url => new Promise((res, rej) => new THREE.TextureLoader().load(url, res, undefined, rej));
-async function loadLightmaps(dir) {
+async function loadLightmaps(dir, share = 0) {
   const manifest = await fetch(dir + 'lightmaps.json').then(r => r.json());
+  const each = share / (Object.keys(manifest.groups).length + Object.keys(manifest.ao || {}).length);
   const lightmaps = {}, aoMaps = {};
   await Promise.all(Object.entries(manifest.groups).map(async ([g, info]) => {
     const t = await texLoad(dir + info.file);
-    t.userData.logMax = info.logMax;
+    loadTick(each); t.userData.logMax = info.logMax;
     t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 0;
     t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;      // mip levels would mix in light from neighbouring islands (dark or bright dashes along edges)
     lightmaps[g] = t;
   }));
   await Promise.all(Object.entries(manifest.ao || {}).map(async ([g, file]) => {
-    const t = await texLoad(dir + file); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 0; aoMaps[g] = t;
+    const t = await texLoad(dir + file); loadTick(each); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.channel = 0; aoMaps[g] = t;
   }));
   return { lightmaps, aoMaps };
 }
@@ -379,13 +377,15 @@ const SPLAT_ONLY = false;
 (async () => {
   if (SPLAT_ONLY) return;
   let gltf;
-  try { gltf = await loadGLB('kitchen_v10_web.glb.b64.txt'); }
+  try { gltf = await loadGLB('kitchen_v10_web.glb.b64.txt', 70); }
   catch (e) {
     console.warn('Draco GLB failed, using the uncompressed copy', e);
-    try { gltf = await loadGLB('kitchen_v10_web_nodraco.glb.b64.txt'); }
-    catch (e2) { statusEl.textContent = 'The 3D model could not load. Try the 360° views.'; console.error(e2); return; }
+    try { gltf = await loadGLB('kitchen_v10_web_nodraco.glb.b64.txt', 70); }
+    catch (e2) { statusEl.textContent = 'The 3D model could not load. Try the 360° views.'; loadFail('The 3D model could not load. Try reloading the page.'); console.error(e2); return; }
   }
-  const { lightmaps, aoMaps } = await loadLightmaps('lm/');
+  $('#loadmsg').textContent = 'Loading the light…';
+  let lit; try { lit = await loadLightmaps('lm/', 22); } catch (e) { loadFail('The light could not load. Try reloading the page.'); console.error(e); return; }
+  const { lightmaps, aoMaps } = lit;
   prepMaterials(gltf.scene, lightmaps, aoMaps);
   gltfRoot = gltf.scene;
   initMovers(gltfRoot);
@@ -398,10 +398,10 @@ const SPLAT_ONLY = false;
   walk.add(gltf.scene);
   kitchenLoaded = true;
   if (mode === 'walk') statusEl.textContent = '';
-  $('#introLoad').textContent = '';
   window.__kitchenLoaded = true; document.dispatchEvent(new Event('kitchen-ready'));
   window.__walk = { renderer, composer, walk, camera };   // for timing checks
   window.__movers = movers; window.__cull = () => { cullClosed(); updateFridgeLight(); }; window.__moveTo = moveTo; window.__partName = partName; window.__clash = clashOf; window.__pose = pose; window.__setSink = setSink; window.__statics = statics;
+  requestAnimationFrame(() => requestAnimationFrame(loadDone));
   if (quality === 'high') setTimeout(loadContents, 300);    // on Low, contents load with the first drawer or door opened
 })();
 
@@ -862,27 +862,45 @@ async function showSplat(on) {
   } catch (e) { console.error(e); statusEl.textContent = 'The 3D splat could not load. Try Walk around or the 360° views.'; }
 }
 let mode = 'walk';
+// From above: an orbit camera over the kitchen with everything above the wall cabinets cut away
+const orbit = { az: Math.PI + 0.5, pol: 0.58, dist: 9.5, target: new THREE.Vector3(0.2, 0.6, -2.6) };
+const clampDist = d => THREE.MathUtils.clamp(d, 3, 18);
+const DOLL_CUT = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 77.9 * IN_M)];
+let walkPose = null;
+function dollCamera() {
+  const sp = Math.sin(orbit.pol), d = orbit.dist * (camera.aspect < 1 ? 1.75 : 1), t = orbit.target;
+  rig.rotation.set(0, 0, 0); camera.position.set(t.x + d * sp * Math.sin(orbit.az), t.y + d * Math.cos(orbit.pol), t.z + d * sp * Math.cos(orbit.az)); camera.lookAt(t);
+}
+function dollOn(on) {
+  if (on === !!walkPose) return;
+  const garden = walk.getObjectByName('Garden view'); if (garden) garden.visible = !on;
+  if (on) { walkPose = { x: rig.position.x, z: rig.position.z }; rig.position.set(0, 0, 0); camera.fov = 45; renderer.clippingPlanes = DOLL_CUT; }
+  else { rig.position.set(walkPose.x, 0, walkPose.z); walkPose = null; camera.position.set(0, EYE, 0); camera.fov = innerWidth > innerHeight ? 66 : 84; renderer.clippingPlanes = []; }
+  camera.updateProjectionMatrix();
+}
 function setMode(m) {
-  mode = m;
+  dollOn(m === 'doll'); mode = m; document.body.classList.toggle('walk', m === 'walk' || m === 'splat');
+  $('#modeDoll').setAttribute('aria-pressed', String(m === 'doll')); $('#viewsBtn').setAttribute('aria-pressed', String(m === 'splat' || m === 'pano'));
+  $('#spotBtns').hidden = m === 'pano'; card(null);
   $('#modeWalk').setAttribute('aria-pressed', String(m === 'walk'));
   $('#modeSplat').setAttribute('aria-pressed', String(m === 'splat'));
   $('#modePano').setAttribute('aria-pressed', String(m === 'pano'));
   $('#panoBtns').hidden = m !== 'pano';
-  $('#finBtn').hidden = m !== 'walk'; if (m !== 'walk') { $('#finishes').hidden = true; $('#finBtn').setAttribute('aria-expanded', 'false'); }
+  $('#finBtn').hidden = m !== 'walk' && m !== 'doll'; if (m !== 'walk' && m !== 'doll') { $('#options').hidden = true; $('#finBtn').setAttribute('aria-expanded', 'false'); }
   updateClearance();
-  $('#joy').style.visibility = m === 'pano' ? 'hidden' : '';
-  $('#helpTitle').textContent = { walk: 'Walk around', splat: '3D splat', pano: '360° views' }[m];
-  $('#helpWalk').hidden = m === 'pano'; $('#helpPano').hidden = m !== 'pano'; $('#helpSplat').hidden = m !== 'splat';
-  statusEl.textContent = m === 'walk' ? (kitchenLoaded ? '' : 'Loading the kitchen…') : '';
+  $('#helpTitle').textContent = { walk: 'Walk', splat: '3D splat', pano: '360° views', doll: 'From above' }[m];
+  $('#helpWalk').hidden = m !== 'walk'; $('#helpHow').hidden = m === 'pano' || m === 'doll'; $('#helpDoll').hidden = m !== 'doll'; $('#helpPano').hidden = m !== 'pano'; $('#helpSplat').hidden = m !== 'splat';
+  statusEl.textContent = m === 'walk' || m === 'doll' ? (kitchenLoaded ? '' : 'Loading the kitchen…') : '';
   showSplat(m === 'splat');
   if (m === 'pano') showPano(panoIndex);
 }
 $('#modeSplat').onclick = () => setMode('splat');
-$('#modeWalk').onclick = () => setMode('walk');
+$('#modeWalk').onclick = () => setMode('walk'); $('#modeDoll').onclick = () => setMode('doll');
 $('#modePano').onclick = () => setMode('pano');
 document.querySelectorAll('[data-pano]').forEach(b => b.onclick = () => showPano(+b.dataset.pano));
 function card(id) {                       // one card open at a time
-  for (const [c, b] of [['#help', '#helpBtn'], ['#finishes', '#finBtn']]) {
+  document.documentElement.style.setProperty('--dropTop', $('#top').getBoundingClientRect().bottom + 8 + 'px');
+  for (const [c, b] of [['#help', '#helpBtn'], ['#options', '#finBtn'], ['#viewsMenu', '#viewsBtn']]) {
     const open = c === id && $(c).hidden; $(c).hidden = !open; $(b).setAttribute('aria-expanded', String(open));
   }
 }
@@ -890,21 +908,17 @@ function card(id) {                       // one card open at a time
 { const de = document.documentElement, b = $('#fsBtn'), can = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), at = () => document.fullscreenElement || document.webkitFullscreenElement;
   if (can && (de.requestFullscreen || de.webkitRequestFullscreen)) {
     b.hidden = false;
-    const show = () => { const on = !!at(), t = on ? 'Exit full screen' : 'Full screen'; b.querySelector('.lbl').textContent = t; b.title = t; b.setAttribute('aria-label', t);
-      b.querySelector('path').setAttribute('d', on ? 'M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4' : 'M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4'); };
+    const show = () => { const on = !!at(), t = on ? 'Exit full screen' : 'Full screen'; b.textContent = (on ? '✕ ' : '⛶ ') + t; b.title = t + ' (F)'; b.setAttribute('aria-pressed', String(on)); };
     b.onclick = async () => { try { if (at()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await (de.requestFullscreen || de.webkitRequestFullscreen).call(de); } catch (e) { console.warn('full screen', e); } };
     for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { show(); dispatchEvent(new Event('resize')); });     // Escape and the phone's back gesture land here too
   } else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) $('#fsIos').hidden = false; }
+const el0 = renderer.domElement;
 $('#measBtn').onclick = () => setMeasure(!measure); $('#measBtn').setAttribute('aria-pressed', String(measure));
-$('#helpBtn').onclick = () => card('#help'); $('#helpClose').onclick = () => card(null); $('#finBtn').onclick = () => card('#finishes');
-addEventListener('keydown', e => { if (e.key === 'Escape') { hideIntro(); card(null); } });
-document.body.classList.add('intro');
+$('#helpBtn').onclick = () => card('#help'); $('#helpClose').onclick = () => card(null); $('#finBtn').onclick = () => card('#options'); $('#viewsBtn').onclick = () => card('#viewsMenu');
+el0.addEventListener('pointerdown', () => card(null));
+addEventListener('keydown', e => { if (e.key === 'Escape') card(null); });
+if (coarse) document.body.classList.add('touch'); document.body.classList.add('walk');
 { const dev = /OculusBrowser|Quest/i.test(navigator.userAgent) ? 'vr' : coarse ? 'phone' : 'desktop'; document.querySelector(`.how [data-dev="${dev}"]`)?.classList.add('here'); }
-function hideIntro() {
-  const i = $('#intro'); if (i.hidden || i.classList.contains('gone')) return;
-  i.classList.add('gone'); introTurn = 1; document.body.classList.remove('intro'); setTimeout(() => { i.hidden = true; }, 500);
-}
-$('#introGo').onclick = hideIntro;
 
 if (SPLAT_ONLY) {
   ['#modeWalk', '#modePano', '#schemeBtns'].forEach(s => { const el = $(s); if (el) el.hidden = true; });
@@ -917,11 +931,15 @@ if (SPLAT_ONLY) {
 // ---------- VR ----------
 const spotAt = (name, x, y, tx, ty) => ({ name, x: (108 - x) * IN_M, z: -y * IN_M, yaw: aim(x, y, tx, ty) });
 const arSpots = [spotAt('In the aisle', 58, 118, 56, 0), spotAt('At the sink', 50, 43, 0, 43), spotAt('At the range', 54, 58, 54, 0), spotAt('Dining side', 110, 180, 60, 40)];
+// start points along the bottom (also the phone-walk start points)
+const SPOTS = [spotAt('Entrance', START.x, START.y, 50, 0), ...arSpots.slice(0, 4), spotAt('Back room', 172, 188, 160, 292)];
+SPOTS.forEach(q => { const b = document.createElement('button'); b.textContent = q.name; b.onclick = () => { if (mode !== 'splat') setMode('walk'); rig.position.set(q.x, 0, q.z); yaw = q.yaw; pitch = -0.12; }; $('#spotBtns').appendChild(b); });
+window.__spots = SPOTS; window.__blocked = blocked;
 let arWas = null;
 const VR_START = { x: (108 - 58) * IN_M, z: -118 * IN_M, yaw: Math.PI };     // in the aisle, facing the back wall
 const xr = initXR({ renderer, scene: walk, rig, camera, movers, held, partsOf, moveTo, toggle, pointAt, grabStart, hitMover, blocked, loadContents,
   applyScheme, setSink, SCHEMES, scheme: () => currentScheme, sink: () => sinkMode, measure: () => measure,
-  enter() { const from = { x: rig.position.x, z: rig.position.z, yaw, pitch }; hideIntro(); setMode('walk'); grab = null; $('#clearance').hidden = true;
+  enter() { loadDone(); setMode('walk'); const from = { x: rig.position.x, z: rig.position.z, yaw, pitch }; grab = null; $('#clearance').hidden = true;
     rig.position.set(VR_START.x, 0, VR_START.z); return { ...from, yaw: VR_START.yaw, backYaw: from.yaw }; },
   arStart: () => arSpots[$('#arSpot').value] || arSpots[0], arInside: on => { if (on !== arWas) { arWas = on; $('#arMsg').classList.toggle('warn', on); $('#arMsg').textContent = on ? 'You are inside a cabinet or the table here. Step back, or tap Recenter.' : 'Walk to move. Tap a door or drawer, or drag it open.'; } },
   start: VR_START, ready: () => kitchenLoaded,
@@ -938,6 +956,7 @@ vrButton(renderer, $('#vrSlot'), (code, msg) => { $('#vrStatus').textContent = m
 const el = renderer.domElement;
 let dragId = null, lastX = 0, lastY = 0;
 el.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') document.body.classList.add('touch');
   if (dragId !== null) return; dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
 el.addEventListener('pointermove', e => {
   if (e.pointerId !== dragId) return;
@@ -946,9 +965,10 @@ el.addEventListener('pointermove', e => {
 
 });
 function look(dx, dy) {
-  introTurn = 0;        // drag-to-look, in every mode (walk, splat and the 360 views)
-  if (mode !== 'pano') { yaw += dx * 0.0045; pitch = THREE.MathUtils.clamp(pitch + dy * 0.0045, -1.3, 1.3); }
-  else { const k = panoCam.fov / 75 * 0.12; lon += dx * k; lat = THREE.MathUtils.clamp(lat + dy * k, -85, 85); }
+  // drag-to-look, in every mode (walk, splat, 360 views); in the view from above it turns the model
+  if (mode === 'doll') { orbit.az -= dx * 0.006; orbit.pol = THREE.MathUtils.clamp(orbit.pol - dy * 0.005, 0.02, 1.05); }
+  else if (mode !== 'pano') { yaw -= dx * 0.0042; pitch = THREE.MathUtils.clamp(pitch - dy * 0.0042, -1.3, 1.3); }
+  else { const k = panoCam.fov / 75 * 0.12; lon -= dx * k; lat = THREE.MathUtils.clamp(lat - dy * k, -85, 85); }
 }
 const endDrag = e => { if (e.pointerId === dragId) dragId = null; };
 // fallback for browsers without Pointer Events: plain touch events, not passive, so the page never scrolls instead
@@ -958,19 +978,6 @@ if (!window.PointerEvent) {
   el.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === tId) { look(t.clientX - tx, t.clientY - ty); tx = t.clientX; ty = t.clientY; } e.preventDefault(); }, { passive: false });
   el.addEventListener('touchend', e => { for (const t of e.changedTouches) if (t.identifier === tId) tId = null; }, { passive: false });
 }
-// look pad (left thumb): hold and push to turn, like the walk pad
-const lookPad = $('#lookPad'), lookKnob = lookPad.querySelector('i');
-let lookVec = { x: 0, y: 0 }, lookId = null;
-function lookMove(e) {
-  const r = lookPad.getBoundingClientRect(), max = r.width / 2 - 16;
-  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2); const d = Math.hypot(dx, dy);
-  if (d > max) { dx *= max / d; dy *= max / d; }
-  lookKnob.style.transform = `translate(${dx}px,${dy}px)`; lookVec = { x: dx / max, y: dy / max };
-}
-lookPad.addEventListener('pointerdown', e => { lookId = e.pointerId; try { lookPad.setPointerCapture(e.pointerId); } catch (_) {} lookMove(e); e.preventDefault(); });
-lookPad.addEventListener('pointermove', e => { if (e.pointerId === lookId) lookMove(e); });
-const lookEnd = e => { if (e.pointerId !== lookId) return; lookId = null; lookVec = { x: 0, y: 0 }; lookKnob.style.transform = ''; };
-lookPad.addEventListener('pointerup', lookEnd); lookPad.addEventListener('pointercancel', lookEnd);
 // optional: steer the view by turning the phone (asks for permission on iOS)
 let motion = null;
 $('#motionBtn').onclick = async () => {
@@ -988,13 +995,15 @@ $('#motionBtn').onclick = async () => {
 };
 el.addEventListener('pointerup', endDrag); el.addEventListener('pointercancel', endDrag);
 el.addEventListener('wheel', e => {
+  if (mode === 'doll') { e.preventDefault(); orbit.dist = clampDist(orbit.dist * (1 + Math.sign(e.deltaY) * 0.08)); return; }
   if (mode !== 'pano') return; e.preventDefault();
   panoCam.fov = THREE.MathUtils.clamp(panoCam.fov + e.deltaY * 0.04, 35, 95); panoCam.updateProjectionMatrix();
 }, { passive: false });
 // pinch zoom for the 360 views
-const touches = new Map(); let pinch0 = 0, fov0 = 75;
-el.addEventListener('touchstart', e => { if (e.touches.length === 2) { pinch0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); fov0 = panoCam.fov; } }, { passive: true });
+const touches = new Map(); let pinch0 = 0, fov0 = 75, dist0 = 9;
+el.addEventListener('touchstart', e => { if (e.touches.length === 2) { dist0 = orbit.dist; pinch0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); fov0 = panoCam.fov; } }, { passive: true });
 el.addEventListener('touchmove', e => {
+  if (e.touches.length === 2 && mode === 'doll' && pinch0) { orbit.dist = clampDist(dist0 * pinch0 / Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)); dragId = null; return; }
   if (e.touches.length === 2 && mode === 'pano' && pinch0) {
     const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     panoCam.fov = THREE.MathUtils.clamp(fov0 * pinch0 / d, 35, 95); panoCam.updateProjectionMatrix();
@@ -1003,7 +1012,7 @@ el.addEventListener('touchmove', e => {
 
 // keyboard
 const keys = new Set();
-addEventListener('keydown', e => { if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) { keys.add(e.code); e.preventDefault(); } });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || '')) return; if (/^(Key[WASDQE]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) { keys.add(e.code); if (!/^Shift/.test(e.code)) e.preventDefault(); } if (e.code === 'KeyF' && !e.repeat && !$('#fsBtn').hidden) $('#fsBtn').click(); });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
 
@@ -1030,25 +1039,19 @@ function snapTurn(a) {                    // turn about the head, not the centre
   rig.position.x = xr.head.x + dx * c + dz * sn; rig.position.z = xr.head.z - dx * sn + dz * c; rig.rotation.y += a;
 }
 function update(dt) {
-  if (lookVec.x || lookVec.y) {
-    if (mode !== 'pano') { yaw -= lookVec.x * 1.8 * dt; pitch = THREE.MathUtils.clamp(pitch - lookVec.y * 1.2 * dt, -1.3, 1.3); }
-    else { lon -= lookVec.x * 90 * dt; lat = THREE.MathUtils.clamp(lat - lookVec.y * 60 * dt, -85, 85); }
-  }
+  if (mode === 'doll' && !renderer.xr.isPresenting) { dollCamera(); return; }
   if (mode === 'pano') {
     const phi = THREE.MathUtils.degToRad(90 - lat), theta = THREE.MathUtils.degToRad(lon + 90);   // +90 puts the centre of the render in front
     panoCam.lookAt(Math.sin(phi) * Math.sin(theta) * -1, Math.cos(phi), Math.sin(phi) * Math.cos(theta) * -1);
     return;
   }
-  if (introTurn > 0 && !renderer.xr.isPresenting) {     // ease round to the whole kitchen after the intro
-    introTurn = Math.max(0, introTurn - dt / 1.1); const k = 1 - Math.exp(-5 * dt); yaw += (YAW_START - yaw) * k; pitch += (-0.12 - pitch) * k;
-  }
   let mx = 0, mz = 0;
   if (keys.has('KeyW') || keys.has('ArrowUp')) mz += 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) mz -= 1;
-  if (keys.has('KeyA')) mx -= 1;
-  if (keys.has('KeyD')) mx += 1;
-  if (keys.has('ArrowLeft')) yaw += 1.8 * dt;
-  if (keys.has('ArrowRight')) yaw -= 1.8 * dt;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
+  if (keys.has('KeyQ')) yaw += 1.6 * dt;
+  if (keys.has('KeyE')) yaw -= 1.6 * dt;
   mx += joyVec.x; mz -= joyVec.y;
   let headingYaw = yaw;
   if (renderer.xr.isPresenting) {
@@ -1068,7 +1071,7 @@ function update(dt) {
   }
   const len = Math.hypot(mx, mz);
   if (len > 0.01) {
-    const s = 1.4 * dt / Math.max(1, len);
+    const s = (renderer.xr.isPresenting ? 1.4 : keys.has('ShiftLeft') || keys.has('ShiftRight') ? 3.2 : 1.7) * dt / Math.max(1, len);
     fwd.set(-Math.sin(headingYaw), 0, -Math.cos(headingYaw));
     right.set(Math.cos(headingYaw), 0, -Math.sin(headingYaw));
     const px = rig.position.x, pz = rig.position.z;
@@ -1088,16 +1091,16 @@ renderer.setAnimationLoop(() => {
   xr.update(dt);
   updateMovers(dt);
   if (mode === 'pano' && !renderer.xr.isPresenting) renderer.render(panoScene, panoCam);
-  else if (mode === 'walk' && quality === 'high' && !renderer.xr.isPresenting) composer.render(dt);
+  else if ((mode === 'walk' || mode === 'doll') && quality === 'high' && !renderer.xr.isPresenting) composer.render(dt);
   else renderer.render(walk, camera);
 });
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
-  camera.aspect = panoCam.aspect = innerWidth / innerHeight; camera.fov = innerWidth > innerHeight ? 66 : 84;
+  camera.aspect = panoCam.aspect = innerWidth / innerHeight; camera.fov = mode === 'doll' ? 45 : innerWidth > innerHeight ? 66 : 84;
   camera.updateProjectionMatrix(); panoCam.updateProjectionMatrix();
 });
 </script>
-<script>if (/(^|\.)racetorenders\.com$/.test(location.hostname)) addEventListener("DOMContentLoaded", () => { document.getElementById("r2r-back").hidden = false; });   // the link back to the site, in the Help card</script>
+
 
 <!-- r2r-offline -->
 <style>
