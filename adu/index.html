@@ -81,7 +81,7 @@ body.touch.walk #stick{display:block}
 <a id="brand" href="../" aria-label="Race to Renders"><img src="brand/logo-horizontal-on-dark.svg" alt="Race to Renders"></a>
 <div id="load"><div id="lcard"><img src="brand/logo-horizontal-on-dark.svg" alt="Race to Renders"><b>Garage apartment</b><span id="loadmsg">Loading the walkthrough…</span><div id="lbar"><i id="lbari"></i></div></div></div>
 
-<script>/* r2r cache-bust */(function(){var f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&/^models\//.test(u)&&u.indexOf("?")<0)u+="?v=1796127349-a5ea";return f.call(this,u,o);};})();</script>
+<script>/* r2r cache-bust */(function(){var f=window.fetch;window.fetch=function(u,o){if(typeof u==="string"&&/^models\//.test(u)&&u.indexOf("?")<0)u+="?v=1796128449-a8eb";return f.call(this,u,o);};})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Reflector.js"></script>
@@ -91,11 +91,11 @@ var FT=0.3048, F2=10, EYE=1.6, RAD=0.22;
 function P(x,y,z){return new THREE.Vector3(x*FT,(z||0)*FT,-y*FT);}   // plan feet (x right, y back, z up) to scene metres
 
 var LAYOUTS={
-  "2":{file:"models/cary_adu_opt2_baked.json", lm:"models/cary_adu_opt2_lm.jpg?v=1796127349-a5ea", sub:"Layout A: living room at the street side, walk-in pantry beside the kitchen",
+  "2":{file:"models/cary_adu_opt2_baked.json", lm:"models/cary_adu_opt2_lm.jpg?v=1796128449-a8eb", sub:"Layout A: living room at the street side, walk-in pantry beside the kitchen",
     spots:[["Living",22.3,13.2,F2,16,1],["Kitchen",12.8,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
-  "2m":{file:"models/cary_adu_opt2m_baked.json", lm:"models/cary_adu_opt2m_lm.jpg?v=1796127349-a5ea", sub:"Layout A with the upper cabinets taken up to the ceiling",
+  "2m":{file:"models/cary_adu_opt2m_baked.json", lm:"models/cary_adu_opt2m_lm.jpg?v=1796128449-a8eb", sub:"Layout A with the upper cabinets taken up to the ceiling",
     spots:[["Living",22.3,13.2,F2,16,1],["Kitchen",13.6,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
-  "2r":{file:"models/cary_adu_opt2r_baked.json", lm:"models/cary_adu_opt2r_lm.jpg?v=1796127349-a5ea", assets:"models/cary_adu_opt2r_assets.json", movers:"models/cary_adu_opt2r_movers.json", real:true, sub:"800 sq ft apartment over a two-car garage, with real furniture and materials",
+  "2r":{file:"models/cary_adu_opt2r_baked.json", lm:"models/cary_adu_opt2r_lm.jpg?v=1796128449-a8eb", assets:"models/cary_adu_opt2r_assets.json", movers:"models/cary_adu_opt2r_movers.json", real:true, sub:"800 sq ft apartment over a two-car garage, with real furniture and materials",
     spots:[["Living",17.5,12.8,F2,17.5,1],["Kitchen",12.8,18.5,F2,19,25.5],["Pantry",25.4,19.6,F2,25.6,27],["Bedroom",10,19.4,F2,4,26],["Office",10,8.6,F2,4,2],["Bath",10.5,15.0,F2,3,14.6]]},
   "4":{file:"models/cary_adu_opt4.json", sub:"Layout B (earlier option, plain blockout): bedrooms at the street side, great room across the back",
     spots:[["Living",15,18.3,F2,21,27],["Kitchen",13.2,18,F2,5,25.5],["Bedroom",8,9.6,F2,3,2.5],["Office",16.6,10,F2,19.5,2],["Bath",8.3,14.2,F2,2,14.2]]}
@@ -349,7 +349,7 @@ function load(k,keep){
   var fail=function(){document.getElementById("loadmsg").textContent="The 3D model could not be loaded. Try reloading the page.";};
   fetchGLB(L.file).then(function(sc0){
     if(L.lm) new THREE.TextureLoader().load(L.lm,function(t){ loadTick(1);
-      var m=prepBaked(sc0,t,!!L.real), fin=function(){ movDefs.then(function(d){ setupMovers(m,d); models[k]=m; if(cur===k) show(m); }); };
+      var m=prepBaked(sc0,t,!!L.real), fin=function(){ movDefs.then(function(d){ if(d&&d.movers) fixDark(m); setupMovers(m,d); models[k]=m; if(cur===k) show(m); }); };
       if(L.assets) fetchGLB(L.assets).then(function(a){prepAssets(a,m);fin();}).catch(fin); else fin();
     },undefined,fail);
     else{models[k]=prep(sc0); if(cur===k) show(models[k]);}
@@ -440,6 +440,28 @@ function shadeInterior(g,n){          // cabinet and fridge insides are not in t
   var nr=g.attributes.normal, c=new Float32Array(nr.count*3), lo=/Fridge|Shelf|Plate/.test(n)?0.84:0.58, i, k;
   for(i=0;i<nr.count;i++){ k=lo+(1-lo)*(0.5+0.5*nr.getY(i))-0.07*Math.abs(nr.getX(i)); k=Math.max(0.3,Math.min(1,k)); c[i*3]=c[i*3+1]=c[i*3+2]=k; }
   g.setAttribute("color",new THREE.BufferAttribute(c,3));
+}
+function fixDark(m){              // cabinet insides and door backs were closed during the light bake, so they came out black: shade them softly instead
+  var lm=null, list=[], W=1024, px;
+  m.root.traverse(function(o){ if(o.isMesh&&o.material&&o.material.lightMap&&o.geometry.attributes.uv2&&/^(Cabinet_|Stainless)/.test(o.material.name||"")){ lm=o.material.lightMap; list.push(o); } });
+  if(!lm||!lm.image||!lm.image.width||!list.length) return;
+  try{ var c=document.createElement("canvas"); c.width=c.height=W; var g=c.getContext("2d"); g.drawImage(lm.image,0,0,W,W); px=g.getImageData(0,0,W,W).data; }catch(e){ return; }
+  function lum(u,v){ var x=Math.min(W-1,Math.max(0,Math.floor(u*W))), y=Math.min(W-1,Math.max(0,Math.floor(v*W))), q=(y*W+x)*4; return (px[q]+px[q+1]+px[q+2])/765; }
+  list.forEach(function(o){
+    var ge=o.geometry.index?o.geometry.toNonIndexed():o.geometry; if(!ge.attributes.normal) ge.computeVertexNormals();
+    var uv=ge.attributes.uv2, nr=ge.attributes.normal, n=Math.floor(uv.count/3), L=[], U=[], N=[], t, k, i, s, lit=[], bt=0, mv=/__mv\d+$/.test(o.material.name), lim=/^Cabinet/.test(o.material.name)?0.12:0.06;
+    for(t=0;t<n;t++){ var u=(uv.getX(3*t)+uv.getX(3*t+1)+uv.getX(3*t+2))/3, v=(uv.getY(3*t)+uv.getY(3*t+1)+uv.getY(3*t+2))/3; L.push(lum(u,v)); U.push([u,v]); N.push(new THREE.Vector3(nr.getX(3*t)+nr.getX(3*t+1)+nr.getX(3*t+2),nr.getY(3*t)+nr.getY(3*t+1)+nr.getY(3*t+2),nr.getZ(3*t)+nr.getZ(3*t+1)+nr.getZ(3*t+2)).normalize()); if(L[t]>L[bt]) bt=t; }
+    var out=N[bt]||new THREE.Vector3(0,0,1), hid=function(t){ return mv&&!/^Stainless/.test(o.material.name) ? N[t].dot(out)<0.3 : L[t]<lim; };   // a door or drawer front: every face but its front was closed off in the bake
+    for(t=0;t<n;t++) if(!hid(t)) lit.push(t);
+    var col=new Float32Array(uv.count*3).fill(1);
+    if(lit.length&&lit.length<n){
+      lit.sort(function(a,b){return L[a]-L[b];}); var r=U[lit[Math.floor(lit.length*0.7)]];
+      for(t=0;t<n;t++){ if(!hid(t)) continue;
+        for(k=0;k<3;k++){ i=3*t+k; s=0.6+0.4*(0.5+0.5*nr.getY(i))-0.07*Math.abs(nr.getX(i)); uv.setXY(i,r[0],r[1]); col[3*i]=col[3*i+1]=col[3*i+2]=0.88*s; } }
+      uv.needsUpdate=true;
+    }
+    ge.setAttribute("color",new THREE.BufferAttribute(col,3)); o.geometry=ge; o.material.vertexColors=true; o.material.needsUpdate=true;
+  });
 }
 function setupMovers(m,defs){
   if(m.movers||!defs||!defs.movers) return; m.movers=[];
