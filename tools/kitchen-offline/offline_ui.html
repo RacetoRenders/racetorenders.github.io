@@ -32,6 +32,9 @@
       show('saving', 'Saving 0%'); ask(reg.active, { type: 'save', extra });
     };
   });
+  // when an updated worker takes over a page it was already controlling, reload once so page and files match
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
     const poll = () => { if (!btn || btn.hidden) { ask(reg.active, 'status'); setTimeout(poll, 1500); } };
     poll();

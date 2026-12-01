@@ -81,8 +81,8 @@ self.addEventListener('fetch', e => {
   if (!ours && !foreign) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    if (key === KEY('index.html')) {          // the page itself: newest when online, saved copy when not
-      try { const r = await fetch(req); if (r.ok && await cache.match(key)) cache.put(key, r.clone()); return r; }
+    if (key === KEY('index.html') || key === KEY('xr.js')) {   // page and its script: newest when online (skipping the HTTP cache; fetched by URL since a navigate Request can't take an init), saved copy when not
+      try { const r = await fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }); if (r.ok && await cache.match(key)) cache.put(key, r.clone()); return r; }
       catch (err) { const c = await cache.match(key); if (c) return c; throw err; }
     }
     const c = await cache.match(ours ? key : req.url);

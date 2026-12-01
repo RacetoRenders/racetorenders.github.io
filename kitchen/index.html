@@ -94,7 +94,8 @@ kbd{font:500 .72rem/1 ui-monospace,Menlo,monospace;border:1px solid var(--line);
 .only-touch{display:none}
 @media (pointer:coarse){.only-touch{display:block}.only-fine{display:none}}
 @media (max-width:700px){.bar{gap:8px}.bar h1{flex:1 0 100%}.bar .seg button,.bar .outline,#vrSlot button{padding:8px 10px;font-size:.78rem}.spacer{display:none}.card{top:calc(env(safe-area-inset-top,0px) + 138px);max-height:calc(100% - 150px)}}
-body.r2r #r2r-back{position:static!important;transform:none!important;visibility:visible;flex:0 0 auto} body.r2r .bar{row-gap:6px} body.r2r .card{top:calc(env(safe-area-inset-top,0px) + 180px);max-height:calc(100% - 192px)}
+#r2r-back{display:inline-block;margin:0 0 10px;color:var(--brass);font-weight:600;text-decoration:none}
+#r2r-back:hover,#r2r-back:focus-visible{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -139,6 +140,7 @@ body.r2r #r2r-back{position:static!important;transform:none!important;visibility
 </div>
 
 <div class="card" id="help" hidden>
+  <!-- r2r-back --><a href="../" id="r2r-back" hidden>&larr; Race to Renders</a><!-- r2r-back -->
   <button class="close" id="helpClose" aria-label="Hide help">✕</button>
   <h2 id="helpTitle">Walk around</h2>
   <div id="helpWalk">
@@ -848,13 +850,13 @@ function card(id) {                       // one card open at a time
   }
 }
 // full screen, in every mode (hidden where the browser or the frame around the page doesn't allow it)
-{ const de = document.documentElement, b = $('#fsBtn'), can = document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? false, at = () => document.fullscreenElement || document.webkitFullscreenElement;
+{ const de = document.documentElement, b = $('#fsBtn'), can = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), at = () => document.fullscreenElement || document.webkitFullscreenElement;
   if (can && (de.requestFullscreen || de.webkitRequestFullscreen)) {
-    b.hidden = false; let worked = false;
+    b.hidden = false;
     const show = () => { const on = !!at(), t = on ? 'Exit full screen' : 'Full screen'; b.querySelector('.lbl').textContent = t; b.title = t; b.setAttribute('aria-label', t);
       b.querySelector('path').setAttribute('d', on ? 'M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4' : 'M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4'); };
-    b.onclick = async () => { try { if (at()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await (de.requestFullscreen || de.webkitRequestFullscreen).call(de); } catch (e) { console.warn('full screen', e); if (!worked) b.hidden = true; } };
-    for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (at()) worked = true; show(); dispatchEvent(new Event('resize')); });     // Escape and the phone's back gesture land here too
+    b.onclick = async () => { try { if (at()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else await (de.requestFullscreen || de.webkitRequestFullscreen).call(de); } catch (e) { console.warn('full screen', e); } };
+    for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { show(); dispatchEvent(new Event('resize')); });     // Escape and the phone's back gesture land here too
   } else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) $('#fsIos').hidden = false; }
 $('#measBtn').onclick = () => setMeasure(!measure); $('#measBtn').setAttribute('aria-pressed', String(measure));
 $('#helpBtn').onclick = () => card('#help'); $('#helpClose').onclick = () => card(null); $('#finBtn').onclick = () => card('#finishes');
@@ -1058,12 +1060,7 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix(); panoCam.updateProjectionMatrix();
 });
 </script>
-<script>if (/(^|\.)racetorenders\.com$/.test(location.hostname)) addEventListener("DOMContentLoaded", () => {     // the link back to the site; on narrow screens it sits in the bar, above the title
-  const a = document.getElementById("r2r-back"), bar = document.querySelector(".bar"), home = a.parentNode, next = a.nextSibling, mq = matchMedia("(max-width:1100px)");
-  const place = () => { document.body.classList.toggle("r2r", mq.matches); if (mq.matches) bar.prepend(a); else home.insertBefore(a, next); };
-  a.hidden = false; place(); mq.addEventListener("change", place);
-});</script>
-<!-- r2r-back --><a href="../" id="r2r-back" hidden style="position:fixed;z-index:2147483000;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(21,23,28,.85);color:#fff;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.3);white-space:nowrap">&larr; Race to Renders</a><!-- r2r-back -->
+<script>if (/(^|\.)racetorenders\.com$/.test(location.hostname)) addEventListener("DOMContentLoaded", () => { document.getElementById("r2r-back").hidden = false; });   // the link back to the site, in the Help card</script>
 
 <!-- r2r-offline -->
 <style>
@@ -1099,6 +1096,9 @@ addEventListener('resize', () => {
       show('saving', 'Saving 0%'); ask(reg.active, { type: 'save', extra });
     };
   });
+  // when an updated worker takes over a page it was already controlling, reload once so page and files match
+  const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
     const poll = () => { if (!btn || btn.hidden) { ask(reg.active, 'status'); setTimeout(poll, 1500); } };
     poll();
