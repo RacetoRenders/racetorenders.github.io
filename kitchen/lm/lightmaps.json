@@ -3,31 +3,31 @@
  "groups": {
   "LM_Base": {
    "file": "LM_Base.webp",
-   "logMax": 2.205
+   "logMax": 2.20661
   },
   "LM_Detail": {
    "file": "LM_Detail.webp",
-   "logMax": 5.03913
+   "logMax": 5.03894
   },
   "LM_Floor": {
    "file": "LM_Floor.webp",
-   "logMax": 2.35762
+   "logMax": 2.35761
   },
   "LM_Props": {
    "file": "LM_Props.webp",
-   "logMax": 3.3905
+   "logMax": 3.43021
   },
   "LM_Room": {
    "file": "LM_Room.webp",
-   "logMax": 4.75606
+   "logMax": 4.75607
   },
   "LM_Stone": {
    "file": "LM_Stone.webp",
-   "logMax": 4.35667
+   "logMax": 4.33423
   },
   "LM_White": {
    "file": "LM_White.webp",
-   "logMax": 3.92136
+   "logMax": 3.91643
   }
  },
  "ao": {

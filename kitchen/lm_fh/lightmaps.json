@@ -3,15 +3,15 @@
  "groups": {
   "LM_Detail": {
    "file": "LM_Detail.webp",
-   "logMax": 5.03647
+   "logMax": 5.03653
   },
   "LM_Stone": {
    "file": "LM_Stone.webp",
-   "logMax": 4.34933
+   "logMax": 4.34097
   },
   "LM_Base": {
    "file": "LM_Base.webp",
-   "logMax": 2.22867
+   "logMax": 2.22343
   }
  }
 }

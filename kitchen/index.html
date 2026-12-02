@@ -345,6 +345,25 @@ async function loadLightmaps(dir, share = 0) {
   }));
   return { lightmaps, aoMaps };
 }
+function brushSteel(m) {                            // brushed stainless: fine horizontal brushing in the roughness and a faint streak in the colour
+  if (m.userData.brushed) return; m.userData.brushed = true;
+  m.color.setScalar(0.80); m.roughness = 0.27;
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(m, sh, r);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBrushP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBrushP = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vBrushP;
+float bh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float bn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(bh(i), bh(i + vec2(1, 0)), f.x), mix(bh(i + vec2(0, 1)), bh(i + vec2(1, 1)), f.x), f.y); }
+float brushV() { float a = vBrushP.y * 1300.0, b = (vBrushP.x + vBrushP.z) * 8.0; float fade = clamp(1.2 - fwidth(a) * 0.9, 0.0, 1.0);
+  return ((bn(vec2(a, b)) - 0.5) * 0.65 * fade + (bn(vec2(a * 0.22, b * 0.5)) - 0.5) * 0.35); }`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + 0.22 * brushV();')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + 0.28 * brushV(), 0.06, 1.0);');
+  };
+  m.customProgramCacheKey = () => 'brushSteel';
+}
 function prepMaterials(root, lightmaps, aoMaps) {
   const groupOf = o => { for (let p = o; p; p = p.parent) { if (p.userData.lm_group && lightmaps[p.userData.lm_group]) return p.userData.lm_group; if (lightmaps[p.name]) return p.name; } return null; };
   const aoOf = o => { for (let p = o; p; p = p.parent) if (p.userData.ao_group && aoMaps[p.userData.ao_group]) return p.userData.ao_group; return null; };
@@ -363,6 +382,7 @@ function prepMaterials(root, lightmaps, aoMaps) {
       m.aoMap = aoMaps[aoOf(o)]; m.aoMapIntensity = 1.0; m.envMapIntensity = 0.9;
     } else if (m.metalness > 0.5) {
       m.envMapIntensity = 2.1;                        // pulls, tap, steel sink and oven frames
+      if (/Brushed Steel/i.test(m.name)) brushSteel(m);
     } else if (/^(food_|potted_plant)/i.test(m.name)) {   // imported fruit and plants are lit live: lift them to match the baked room
       m.color.multiplyScalar(1.5); m.envMapIntensity = 1.4;
     }
