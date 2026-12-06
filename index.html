@@ -39,10 +39,8 @@
   --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
   --wrap:1180px;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#15171C; --surface:#1D2026; --ink:#EEEEEC; --muted:#9BA4AC; --line:#2A3035;
-  --accent:#FF2800; --accent-btn:#D40000; --accent-ink:#FFFFFF; --accent-text:#FF5A3C; --shade:rgba(0,0,0,.35); color-scheme:dark}}
-:root[data-theme="dark"]{
+/* Always dark: the person chose the dark version as the only look (2026-12-05). */
+:root,:root[data-theme]{
   --paper:#15171C; --surface:#1D2026; --ink:#EEEEEC; --muted:#9BA4AC; --line:#2A3035;
   --accent:#FF2800; --accent-btn:#D40000; --accent-ink:#FFFFFF; --accent-text:#FF5A3C; --shade:rgba(0,0,0,.35); color-scheme:dark}
 
@@ -219,7 +217,7 @@ dialog.lb #lbClose{background:none;border:1px solid rgba(255,255,255,.4);color:#
 <body>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Race to Renders home"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-horizontal-on-dark.svg"><img src="brand/logo-horizontal.svg" alt="Race to Renders, see the finish line first" width="807" height="144"></picture></a>
+    <a class="brand" href="#top" aria-label="Race to Renders home"><img src="brand/logo-horizontal-on-dark.svg" alt="Race to Renders, see the finish line first" width="807" height="144"></a>
     <nav class="top" aria-label="Sections">
       <a href="#demos">Demos</a>
       <a href="#how">How it works</a>
