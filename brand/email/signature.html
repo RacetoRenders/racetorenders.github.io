@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race to Renders email signature</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;--bg:#111318;--panel:#1b1e25;--ink:#f2f3f5;--mute:#a3a9b5;--red:#FF2800;--line:#2c313b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,Segoe UI,Arial,sans-serif;overflow-x:clip}
+header{border-top:4px solid var(--red);padding:28px 20px 8px;max-width:1240px;margin:auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0 0 8px;font-weight:700}
+header p{margin:0;color:var(--mute);max-width:70ch}
+main{max-width:1240px;margin:auto;padding:16px 20px 48px;display:grid;grid-template-columns:300px minmax(0,1fr);gap:28px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+form{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;align-self:start;position:sticky;top:16px}
+@media(max-width:860px){form{position:static}}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 12px}
+input[type=text]{display:block;width:100%;margin-top:4px;font:16px Inter,Arial,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:#0f1116;color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:center;color:var(--ink)}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.how{font-size:14px;color:var(--mute);border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.how b{color:var(--ink)}
+.opt{margin-bottom:28px}
+.opt h2{font-size:20px;margin:0 0 4px}
+.opt .why{color:var(--mute);margin:0 0 12px;font-size:15px}
+.mail{background:#fff;color:#16181d;border-radius:10px;padding:22px 24px;overflow-x:auto}
+.mail .body{font:14px/1.5 Arial,sans-serif;color:#3a3f4b;margin:0 0 18px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+button{font:600 15px Inter,Arial,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.main{background:var(--red);border-color:var(--red);color:#fff}
+.ok{font-size:14px;color:#7fe0a0;min-height:1em}
+.tag{display:inline-block;font-size:12px;font-weight:700;background:var(--red);color:#fff;border-radius:4px;padding:1px 7px;margin-left:8px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header>
+<h1>Race to Renders email signature</h1>
+<p>Three layouts in the brand red with the logo. Fill in your details, then copy the one you like into Gmail. Open this page in Chrome, not inside another app.</p>
+</header>
+<main>
+<form id="f" onsubmit="return false">
+<label>Name<input type="text" id="name" value="Your Name"></label>
+<label>Title<input type="text" id="title" value="Founder"></label>
+<label>Phone (leave blank to hide)<input type="text" id="phone" value="" placeholder="(919) 555-0123"></label>
+<label>Email<input type="text" id="email" value="admin@racetorenders.com"></label>
+<label class="chk"><input type="checkbox" id="note" checked> Confidentiality note</label>
+<div class="how"><b>Gmail:</b> press Copy signature. In Gmail settings, General, Signature, clear the old text, press and hold in the box and tap <b>Paste</b> (not Paste as plain text). Scroll down and tap Save Changes.<br><br><b>Outlook or Apple Mail:</b> paste the same way into the signature box. Use Copy HTML only where an app asks for code.</div>
+</form>
+<section id="out"></section>
+</main>
+<script>
+{
+
+const URL_={icon:'https://racetorenders.com/brand/email/rtr-icon-192.png',horiz:'https://racetorenders.com/brand/email/rtr-logo-horizontal-520.png',stack:'https://racetorenders.com/brand/email/rtr-logo-stacked-360.png',horiz2:'https://racetorenders.com/brand/email/rtr-logo-horizontal-640.png'};
+const IMG=URL_;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const INK='#16181D',GREY='#5B6170',RED='#FF2800',RED_T='#D40000',F="font-family:Arial,Helvetica,sans-serif;";
+const rows=(d)=>{
+  const r=[];
+  if(d.phone)r.push(['P',`<a href="tel:${esc(d.phone.replace(/[^+\d]/g,''))}" style="color:${INK};text-decoration:none;">${esc(d.phone)}</a>`]);
+  r.push(['E',`<a href="mailto:${esc(d.email)}" style="color:${INK};text-decoration:none;">${esc(d.email)}</a>`]);
+  r.push(['W',`<a href="https://racetorenders.com" style="color:${INK};text-decoration:none;">racetorenders.com</a>`]);
+  return r.map(([k,v])=>`<tr><td style="${F}font-size:11px;font-weight:bold;color:${RED_T};padding:1px 8px 1px 0;width:12px;">${k}</td><td style="${F}font-size:13px;color:${INK};padding:1px 0;">${v}</td></tr>`).join('');
+};
+const note=`<tr><td colspan="2" style="${F}font-size:10px;line-height:14px;color:#9AA0AA;padding-top:10px;">This email and any attachments are confidential and intended only for the named recipient. If you received it by mistake, please tell the sender and delete it.</td></tr>`;
+const img=(k,src,w,h)=>`<img src="${src[k]}" width="${w}" height="${h}" alt="Race to Renders" style="display:block;border:0;width:${w}px;height:${h}px;">`;
+const T={
+ official:(d,s)=>`<table cellpadding="0" cellspacing="0" border="0" width="500" style="border-collapse:collapse;width:500px;${F}">
+<tr><td width="180" style="vertical-align:middle;width:180px;padding:0 20px 0 0;"><a href="https://racetorenders.com" style="text-decoration:none;">${img('stack',s,180,100)}</a></td>
+<td style="vertical-align:middle;border-left:2px solid ${RED};padding:2px 0 2px 18px;">
+<div style="${F}font-size:17px;font-weight:bold;color:${INK};line-height:22px;">${esc(d.name)}</div>
+<div style="${F}font-size:13px;color:${GREY};line-height:18px;padding-bottom:8px;">${esc(d.title)}&nbsp;&nbsp;|&nbsp;&nbsp;<span style="font-weight:bold;color:${INK};">Race to Renders</span></div>
+<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${rows(d)}</table>
+</td></tr>
+<tr><td colspan="2" style="padding-top:12px;"><div style="border-top:1px solid #E3E5EA;font-size:0;line-height:0;height:1px;">&nbsp;</div></td></tr>
+${d.note?note:''}</table>`,
+ letterhead:(d,s)=>`<table cellpadding="0" cellspacing="0" border="0" width="500" style="border-collapse:collapse;width:500px;${F}">
+<tr><td style="${F}font-size:17px;font-weight:bold;color:${INK};line-height:22px;">${esc(d.name)}</td></tr>
+<tr><td style="${F}font-size:13px;color:${GREY};line-height:18px;padding-bottom:8px;">${esc(d.title)}, Race to Renders</td></tr>
+<tr><td><table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">${rows(d)}</table></td></tr>
+<tr><td style="padding:12px 0 10px;"><div style="width:48px;border-top:3px solid ${RED};font-size:0;line-height:0;height:3px;">&nbsp;</div></td></tr>
+<tr><td><a href="https://racetorenders.com" style="text-decoration:none;">${img('horiz2',s,320,60)}</a></td></tr>
+${d.note?note:''}</table>`,
+ compact:(d,s)=>{
+  const bits=[d.phone?esc(d.phone):'',`<a href="mailto:${esc(d.email)}" style="color:${INK};text-decoration:none;">${esc(d.email)}</a>`,`<a href="https://racetorenders.com" style="color:${RED_T};text-decoration:none;font-weight:bold;">racetorenders.com</a>`].filter(Boolean).join(`<span style="color:#C3C7CF;">&nbsp;&nbsp;|&nbsp;&nbsp;</span>`);
+  return `<table cellpadding="0" cellspacing="0" border="0" width="500" style="border-collapse:collapse;width:500px;${F}">
+<tr><td style="padding-bottom:10px;"><a href="https://racetorenders.com" style="text-decoration:none;">${img('horiz2',s,280,52)}</a></td></tr>
+<tr><td style="border-top:2px solid ${RED};padding-top:10px;${F}font-size:14px;color:${INK};"><b>${esc(d.name)}</b><span style="color:${GREY};">&nbsp;&nbsp;·&nbsp;&nbsp;${esc(d.title)}</span></td></tr>
+<tr><td style="${F}font-size:13px;color:${INK};padding-top:3px;">${bits}</td></tr>
+${d.note?note.replace('colspan="2" ',''):''}</table>`}
+};
+const OPTS=[
+ ['official','Official','Full logo, red rule and a clean contact block. The most common layout among company signatures, and the easiest to read on a phone.',true],
+ ['letterhead','Letterhead','Your details first, the full logo underneath like the foot of a letter.'],
+ ['compact','Compact','Logo on top, details on two lines. Shortest, good for quick replies.']
+];
+const data=()=>({name:$('name').value.trim()||'Your Name',title:$('title').value.trim()||'Founder',phone:$('phone').value.trim(),email:$('email').value.trim()||'admin@racetorenders.com',note:$('note').checked});
+const draw=()=>{const d=data();$('out').innerHTML=OPTS.map(([k,n,w,rec])=>`<div class="opt"><h2>${n}${rec?'<span class="tag">Recommended</span>':''}</h2><p class="why">${w}</p><div class="mail"><p class="body">Thanks, talk soon.</p><div id="sig-${k}">${T[k](d,IMG)}</div></div><div class="btns"><button class="main" data-k="${k}" data-a="rich">Copy signature</button><button data-k="${k}" data-a="html">Copy HTML</button><span class="ok" id="ok-${k}"></span></div></div>`).join('')};
+const live=k=>T[k](data(),URL_);
+const plain=()=>{const d=data();return [d.name,`${d.title}, Race to Renders`,d.phone,d.email,'racetorenders.com'].filter(Boolean).join('\n')};
+const say=(k,t)=>{$('ok-'+k).textContent=t;setTimeout(()=>{const e=$('ok-'+k);if(e)e.textContent=''},4000)};
+const fallback=(html)=>{const box=document.createElement('div');box.contentEditable='true';box.style.cssText='position:fixed;left:-9999px;top:0;background:#fff';box.innerHTML=html;document.body.appendChild(box);const r=document.createRange();r.selectNodeContents(box);const s=getSelection();s.removeAllRanges();s.addRange(r);let ok=false;try{ok=document.execCommand('copy')}catch(e){}s.removeAllRanges();box.remove();return ok};
+$('out').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,html=live(k);
+  if(b.dataset.a==='html'){try{await navigator.clipboard.writeText(html);say(k,'HTML copied')}catch(_){say(k,'Copy was blocked here. Open the page in its own tab and try again.')}return}
+  const node=$('sig-'+k);const r=document.createRange();r.selectNodeContents(node);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);let done=false;try{done=document.execCommand('copy')}catch(_){}sel.removeAllRanges();
+  if(done){say(k,'Copied. In Gmail, tap the signature box, press and hold, then tap Paste.');return}
+  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([plain()],{type:'text/plain'})})]);say(k,'Copied. Paste it into your signature box.')}
+  catch(_){say(k,fallback(html)?'Copied. Paste it into your signature box.':'Copy was blocked here. Open the page in its own tab and try again.')}
+});
+$('f').addEventListener('input',draw);
+draw();
+}
+</script>
+
+</body>
+</html>
