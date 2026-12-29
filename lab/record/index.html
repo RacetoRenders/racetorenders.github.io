@@ -276,7 +276,7 @@
       const imgSpeed = Math.abs(mv.dx) / W / 0.2;
       const turn = gyro.rate;                                   // deg/s around gravity
       const pitch = orient.beta != null ? orient.beta - 90 : 0; // portrait: 0 = level, negative = pointing down
-      const blurry = sh < 0.45 * med && ed < 0.08;
+      const blurry = sh < 0.45 * med && (turn > 15 || imgSpeed > 0.3);   // blur only while moving (a plain wall is soft but not blurred)
       const sector = Math.floor(heading / 30) % 12;
       if (recording) {
         seen[sector]++;
@@ -287,7 +287,7 @@
       if (mean < 45) { msg = 'Too dark: turn on a light'; warn = true; }
       else if (clip > 0.25) { msg = 'Bright window: angle away a little'; }
       else if (turn > 45 || imgSpeed > 0.9) { msg = 'Turn slower'; warn = true; }
-      else if (blurry) { msg = 'Hold steadier'; warn = true; }
+      else if (blurry) { msg = 'Slow down, the picture is blurring'; warn = true; }
       else if (pitch < -40) { msg = 'Point up a little: show the walls'; }
       else if (recording && (now - recStart) > 20000) {
         const miss = [...seenGood].map((x, k) => x > 3 ? -1 : k).filter(k => k >= 0);
