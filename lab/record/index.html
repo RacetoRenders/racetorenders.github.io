@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Recorder test</title>
+<style>
+  :root { --red: #FF2800; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font: 15px/1.35 system-ui, -apple-system, sans-serif; }
+  #wrap { position: fixed; inset: 0; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  #tip { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 16px); transform: translateX(-50%);
+         background: rgba(0,0,0,.65); padding: 10px 16px; border-radius: 22px; font-size: 18px; font-weight: 600;
+         white-space: nowrap; opacity: 0; transition: opacity .3s; }
+  #tip.on { opacity: 1; }
+  #edge { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 0 0 var(--red); transition: box-shadow .3s; }
+  #edge.warn { box-shadow: inset 0 0 0 6px var(--red); }
+  #ring { position: absolute; right: 14px; top: calc(env(safe-area-inset-top) + 64px); width: 84px; height: 84px; }
+  #stats { position: absolute; left: 10px; top: calc(env(safe-area-inset-top) + 64px); font: 11px/1.35 ui-monospace, monospace;
+           background: rgba(0,0,0,.55); padding: 6px 8px; border-radius: 8px; max-width: 62vw; white-space: pre-wrap; }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 14px calc(env(safe-area-inset-bottom) + 14px);
+         display: flex; gap: 10px; align-items: center; justify-content: center; background: linear-gradient(transparent, rgba(0,0,0,.7)); }
+  button, select { font: inherit; border: 0; border-radius: 24px; padding: 12px 18px; background: #fff; color: #111; }
+  #rec { width: 72px; height: 72px; border-radius: 50%; background: var(--red); color: #fff; font-weight: 700; padding: 0; }
+  #rec.stop { border-radius: 16px; }
+  #start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+           gap: 14px; padding: 24px; text-align: center; background: #111; }
+  #start p { max-width: 34em; color: #ccc; }
+  #done { position: absolute; inset: 0; background: #111; padding: 24px; overflow: auto; display: none; }
+  #done pre { white-space: pre-wrap; font: 12px/1.4 ui-monospace, monospace; background: #000; padding: 10px; border-radius: 8px; }
+  #done .row { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <video id="v" playsinline muted autoplay></video>
+  <div id="edge"></div>
+  <div id="tip"></div>
+  <svg id="ring" viewBox="-50 -50 100 100"></svg>
+  <div id="stats"></div>
+  <div id="bar">
+    <select id="cam" class="hide" aria-label="Camera"></select>
+    <button id="rec" aria-label="Record">REC</button>
+    <button id="statsBtn">Stats</button>
+  </div>
+  <div id="start">
+    <h2>Recorder test</h2>
+    <p>Studio test page. It records with the camera inside the page, gives tips while you record, and cuts the video into
+       2-second pieces as it goes (the pieces stay on this phone; nothing is uploaded). At the end you can save the video and
+       copy a test report.</p>
+    <p id="inapp" class="hide" style="color:#ffb199">This looks like an app's built-in browser. Open this page in Chrome or Safari for the real test, or try anyway.</p>
+    <button id="go">Start camera</button>
+    <p id="err" style="color:#ffb199"></p>
+  </div>
+  <div id="done">
+    <h2>Recording saved on this page</h2>
+    <div class="row">
+      <button id="save">Save the video</button>
+      <button id="copy">Copy test report</button>
+      <button id="again">Record again</button>
+    </div>
+    <video id="play" playsinline controls style="width:100%;max-height:40vh;background:#000"></video>
+    <pre id="report"></pre>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const v = $('v'), tipEl = $('tip'), edge = $('edge'), ring = $('ring'), statsEl = $('stats');
+  const UA = navigator.userAgent;
+  const inApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|GSA\/|; wv\)/.test(UA);
+  if (inApp) $('inapp').classList.remove('hide');
+
+  let stream, track, rec, pieces = [], recStart = 0, recording = false, wakeLock = null;
+  let showStats = true;
+  const log = { ua: UA, inApp, events: [] };
+  const ev = (k, x) => log.events.push(Object.assign({ t: +((performance.now() - (recStart || performance.now())) / 1000).toFixed(2), k }, x || {}));
+
+  // ---------- motion sensors ----------
+  let gyro = { rate: 0, n: 0, last: 0 }, orient = { alpha: null, beta: null, gamma: null }, heading = 0, lastGyroT = 0;
+  function onMotion(e) {
+    const r = e.rotationRate; if (!r) return;
+    const now = performance.now(); const dt = lastGyroT ? (now - lastGyroT) / 1000 : 0; lastGyroT = now;
+    // turn rate around the gravity axis, phone held upright (portrait): mostly beta-axis rate on Android/iOS is 'alpha' here
+    const a = r.alpha || 0, b = r.beta || 0, g = r.gamma || 0;
+    const ga = e.accelerationIncludingGravity;
+    let yawRate = a;
+    if (ga && ga.x != null) {             // project the rotation vector on gravity
+      const n = Math.hypot(ga.x, ga.y, ga.z) || 1;
+      yawRate = (b * ga.x + g * ga.y + a * ga.z) / n;   // rotationRate: alpha=z, beta=x, gamma=y (deg/s)
+    }
+    heading = (heading + yawRate * dt + 360) % 360;
+    gyro.rate = 0.8 * gyro.rate + 0.2 * Math.abs(yawRate); gyro.n++;
+  }
+  function onOrient(e) { orient = { alpha: e.alpha, beta: e.beta, gamma: e.gamma }; }
+  async function askMotion() {
+    try {
+      if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) {
+        const p = await DeviceMotionEvent.requestPermission(); log.motionPermission = p;
+        if (DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
+      } else log.motionPermission = 'not asked';
+    } catch (e) { log.motionPermission = 'error ' + e.message; }
+    addEventListener('devicemotion', onMotion);
+    addEventListener('deviceorientation', onOrient);
+  }
+
+  // ---------- camera ----------
+  async function openCamera(deviceId) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    const video = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } };
+    Object.assign(video, { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } });
+    stream = await navigator.mediaDevices.getUserMedia({ video, audio: true });
+    track = stream.getVideoTracks()[0];
+    v.srcObject = stream; await v.play().catch(() => {});
+    log.track = { label: track.label, settings: track.getSettings(),
+                  capabilities: track.getCapabilities ? safe(() => track.getCapabilities()) : 'none' };
+    ev('camera', { label: track.label, w: track.getSettings().width, h: track.getSettings().height });
+  }
+  const safe = f => { try { return f(); } catch (e) { return 'error ' + e.message; } };
+  async function listCams() {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    log.cameras = devs.map(d => d.label);
+    const sel = $('cam'); sel.innerHTML = '';
+    devs.forEach(d => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || 'camera'; sel.appendChild(o); });
+    if (devs.length > 1) sel.classList.remove('hide');
+    const cur = track && track.getSettings().deviceId; if (cur) sel.value = cur;
+  }
+  $('cam').onchange = e => { if (!recording) openCamera(e.target.value).catch(showErr); };
+
+  $('go').onclick = async () => {
+    $('err').textContent = '';
+    if (!navigator.mediaDevices || !window.MediaRecorder) { $('err').textContent = 'This browser cannot record in the page (no camera or recorder access).'; return; }
+    await askMotion();
+    try { await openCamera(); await listCams(); $('start').classList.add('hide'); loop(); }
+    catch (e) { showErr(e); }
+  };
+  function showErr(e) { $('err').textContent = 'Camera did not open: ' + (e.name || '') + ' ' + (e.message || e); log.cameraError = String(e); }
+
+  // ---------- recording ----------
+  function pickType() {
+    const c = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4',
+               'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    return c.find(t => MediaRecorder.isTypeSupported(t)) || '';
+  }
+  $('rec').onclick = () => recording ? stop() : start();
+  function start() {
+    pieces = []; log.events = []; log.ticks = []; seen.fill(0); seenGood.fill(0);
+    const mimeType = pickType();
+    rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 10e6, audioBitsPerSecond: 128e3 });
+    log.mimeType = rec.mimeType || mimeType;
+    rec.ondataavailable = e => { if (e.data && e.data.size) { pieces.push(e.data); ev('piece', { n: pieces.length, kb: Math.round(e.data.size / 1024) }); } };
+    rec.onstop = finish;
+    rec.onerror = e => ev('recorder-error', { msg: String(e.error || e) });
+    rec.start(2000);
+    recStart = performance.now(); recording = true; heading = 0;
+    $('rec').classList.add('stop'); $('rec').textContent = 'STOP'; $('cam').disabled = true;
+    if (navigator.wakeLock) navigator.wakeLock.request('screen').then(l => wakeLock = l).catch(() => {});
+    if (navigator.getBattery) navigator.getBattery().then(b => log.batteryStart = b.level);
+    ev('start', { mimeType: log.mimeType });
+  }
+  function stop() { recording = false; rec.stop(); ev('stop'); }
+  document.addEventListener('visibilitychange', () => ev('visibility', { state: document.visibilityState }));
+
+  function finish() {
+    $('rec').classList.remove('stop'); $('rec').textContent = 'REC'; $('cam').disabled = false;
+    if (wakeLock) wakeLock.release().catch(() => {});
+    const blob = new Blob(pieces, { type: log.mimeType.split(';')[0] || 'video/mp4' });
+    const dur = (performance.now() - recStart) / 1000;
+    const r = log.ticks;
+    const avg = k => r.length ? +(r.reduce((s, x) => s + x[k], 0) / r.length).toFixed(2) : null;
+    const summary = {
+      duration_s: +dur.toFixed(1), file_mb: +(blob.size / 1048576).toFixed(1), mbit_s: +(blob.size * 8 / dur / 1e6).toFixed(2),
+      pieces: pieces.length, biggest_piece_kb: Math.max(0, ...pieces.map(p => Math.round(p.size / 1024))),
+      mimeType: log.mimeType, camera: log.track && log.track.label, settings: log.track && log.track.settings,
+      analysis_ms_avg: avg('ms'), analysis_ms_max: r.length ? Math.max(...r.map(x => x.ms)) : null,
+      preview_fps_avg: avg('fps'), preview_fps_last10s: r.length ? +(r.slice(-50).reduce((s, x) => s + x.fps, 0) / Math.min(50, r.length)).toFixed(1) : null,
+      directions_seen_12: seen.filter(Boolean).length, directions_seen_well_12: seenGood.filter(Boolean).length,
+      tips_shown: log.events.filter(e => e.k === 'tip').map(e => e.t + 's ' + e.text),
+      battery: log.batteryStart != null ? 'start ' + Math.round(log.batteryStart * 100) + '%' : 'not available',
+      motionPermission: log.motionPermission, motion_samples: gyro.n, inApp, ua: UA,
+    };
+    const done = () => {
+      $('report').textContent = JSON.stringify({ summary, cameras: log.cameras, capabilities: log.track && log.track.capabilities,
+        events: log.events.filter(e => e.k !== 'piece').slice(0, 200) }, null, 1);
+      $('play').src = URL.createObjectURL(blob);
+      $('done').style.display = 'block';
+    };
+    if (navigator.getBattery) navigator.getBattery().then(b => { summary.battery += ', end ' + Math.round(b.level * 100) + '%'; done(); });
+    else done();
+    $('save').onclick = () => {
+      const ext = /mp4/.test(log.mimeType) ? 'mp4' : 'webm';
+      const f = new File([blob], 'recorder-test.' + ext, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); }
+    };
+  }
+  $('copy').onclick = () => navigator.clipboard.writeText($('report').textContent).then(() => $('copy').textContent = 'Copied', () => {});
+  $('again').onclick = () => { $('done').style.display = 'none'; };
+  $('statsBtn').onclick = () => { showStats = !showStats; statsEl.classList.toggle('hide', !showStats); };
+
+  // ---------- live checks (5 a second, on a 96 px wide grey copy) ----------
+  const W = 96, H = 54, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  let prev = null, frames = 0, lastFpsT = performance.now(), fps = 0, sharpMed = [], lastTip = 0, tipText = '';
+  const seen = new Uint16Array(12), seenGood = new Uint16Array(12);
+  if (v.requestVideoFrameCallback) { const f = () => { frames++; v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); }
+
+  function grey() {
+    cx.drawImage(v, 0, 0, W, H);
+    const d = cx.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+    let sum = 0, clip = 0;
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) { const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; g[j] = y; sum += y; if (y > 250) clip++; }
+    return { g, mean: sum / (W * H), clip: clip / (W * H) };
+  }
+  function sharpness(g) {           // variance of the Laplacian
+    let s = 0, s2 = 0, n = 0;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+      const i = y * W + x, l = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - W] - g[i + W]; s += l; s2 += l * l; n++;
+    }
+    const m = s / n; return s2 / n - m * m;
+  }
+  function edges(g) {               // share of pixels on a strong edge (plain wall check)
+    let e = 0;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (Math.abs(g[i + 1] - g[i - 1]) + Math.abs(g[i + W] - g[i - W]) > 40) e++; }
+    return e / ((W - 2) * (H - 2));
+  }
+  function shift(a, b) {            // best whole-pixel shift of b against a, +-10 px across, +-6 down (sum of abs differences)
+    let best = 1e18, bx = 0, by = 0;
+    for (let dy = -6; dy <= 6; dy += 2) for (let dx = -10; dx <= 10; dx++) {
+      let s = 0, n = 0;
+      for (let y = 8; y < H - 8; y += 2) for (let x = 12; x < W - 12; x += 2) { s += Math.abs(a[y * W + x] - b[(y + dy) * W + x + dx]); n++; }
+      s /= n; if (s < best) { best = s; bx = dx; by = dy; }
+    }
+    return { dx: bx, dy: by, err: best };
+  }
+  function tip(text, warn) {
+    const now = performance.now();
+    if (text && (text !== tipText || now - lastTip > 4000) && now - lastTip > 1800) {
+      tipText = text; lastTip = now; tipEl.textContent = text; tipEl.classList.add('on'); ev('tip', { text });
+      if (warn && navigator.vibrate) navigator.vibrate(60);
+    }
+    if (!text && now - lastTip > 2500) { tipEl.classList.remove('on'); tipText = ''; }
+    edge.classList.toggle('warn', !!warn && !!text);
+  }
+  function drawRing() {
+    let s = '<circle r="44" fill="rgba(0,0,0,.45)"/>';
+    for (let k = 0; k < 12; k++) {
+      const a0 = (k * 30 - 90) * Math.PI / 180, a1 = ((k + 1) * 30 - 90) * Math.PI / 180;
+      const col = seenGood[k] > 3 ? '#3ddc84' : seen[k] ? '#ffb020' : 'rgba(255,255,255,.18)';
+      const p = (r, a) => (r * Math.cos(a)).toFixed(1) + ' ' + (r * Math.sin(a)).toFixed(1);
+      s += `<path d="M${p(24, a0)} L${p(42, a0)} A42 42 0 0 1 ${p(42, a1)} L${p(24, a1)} A24 24 0 0 0 ${p(24, a0)}Z" fill="${col}" stroke="#000" stroke-width="1"/>`;
+    }
+    const ha = (heading - 90) * Math.PI / 180;
+    s += `<line x1="0" y1="0" x2="${(20 * Math.cos(ha)).toFixed(1)}" y2="${(20 * Math.sin(ha)).toFixed(1)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+    ring.innerHTML = s;
+  }
+
+  function loop() {
+    setInterval(() => {
+      if (!v.videoWidth) return;
+      const t0 = performance.now();
+      const { g, mean, clip } = grey();
+      const sh = sharpness(g), ed = edges(g);
+      let mv = { dx: 0, dy: 0 };
+      if (prev) mv = shift(prev, g);
+      prev = g;
+      sharpMed.push(sh); if (sharpMed.length > 25) sharpMed.shift();
+      const med = [...sharpMed].sort((a, b) => a - b)[sharpMed.length >> 1] || sh;
+      const now = performance.now();
+      if (now - lastFpsT >= 1000) { fps = frames * 1000 / (now - lastFpsT); frames = 0; lastFpsT = now; }
+      const ms = performance.now() - t0;
+      // image speed: share of the frame width moved per second (ticks are 0.2 s apart)
+      const imgSpeed = Math.abs(mv.dx) / W / 0.2;
+      const turn = gyro.rate;                                   // deg/s around gravity
+      const pitch = orient.beta != null ? orient.beta - 90 : 0; // portrait: 0 = level, negative = pointing down
+      const blurry = sh < 0.45 * med && ed < 0.08;
+      const sector = Math.floor(heading / 30) % 12;
+      if (recording) {
+        seen[sector]++;
+        if (!blurry && turn < 30 && mean > 45) seenGood[sector]++;
+        log.ticks.push({ ms: +ms.toFixed(2), fps: +fps.toFixed(1), mean: Math.round(mean), sharp: Math.round(sh), turn: Math.round(turn), img: +imgSpeed.toFixed(2) });
+      }
+      let msg = '', warn = false;
+      if (mean < 45) { msg = 'Too dark: turn on a light'; warn = true; }
+      else if (clip > 0.25) { msg = 'Bright window: angle away a little'; }
+      else if (turn > 45 || imgSpeed > 0.9) { msg = 'Turn slower'; warn = true; }
+      else if (blurry) { msg = 'Hold steadier'; warn = true; }
+      else if (pitch < -40) { msg = 'Point up a little: show the walls'; }
+      else if (recording && (now - recStart) > 20000) {
+        const miss = [...seenGood].map((x, k) => x > 3 ? -1 : k).filter(k => k >= 0);
+        if (miss.length && miss.length <= 4) msg = 'Show the part of the room you missed (grey on the ring)';
+      }
+      tip(msg, warn);
+      drawRing();
+      if (showStats) {
+        const s = track ? track.getSettings() : {};
+        statsEl.textContent = `${s.width || '?'}x${s.height || '?'} ${s.frameRate ? Math.round(s.frameRate) : '?'}fps  preview ${fps.toFixed(0)}fps\n` +
+          `check ${ms.toFixed(1)} ms  light ${mean.toFixed(0)}  sharp ${sh.toFixed(0)}/${med.toFixed(0)}  edges ${(ed * 100).toFixed(0)}%\n` +
+          `turn ${turn.toFixed(0)} deg/s  image ${imgSpeed.toFixed(2)} w/s  pitch ${pitch.toFixed(0)}  heading ${heading.toFixed(0)}\n` +
+          (recording ? `REC ${((now - recStart) / 1000).toFixed(0)} s  pieces ${pieces.length}  ${(pieces.reduce((a, p) => a + p.size, 0) / 1048576).toFixed(1)} MB\n` : '') +
+          `${(log.mimeType || pickType())}\n${track ? track.label : ''}`;
+      }
+    }, 200);
+  }
+})();
+</script>
+</body>
+</html>
