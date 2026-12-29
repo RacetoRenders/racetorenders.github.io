@@ -53,6 +53,7 @@
        copy a test report.</p>
     <p id="inapp" class="hide" style="color:#ffb199">This looks like an app's built-in browser. Open this page in Chrome or Safari for the real test, or try anyway.</p>
     <button id="go">Start camera</button>
+    <button id="last" class="hide">Last recording</button>
     <p id="err" style="color:#ffb199"></p>
   </div>
   <div id="done">
@@ -120,6 +121,36 @@
     ev('camera', { label: track.label, w: track.getSettings().width, h: track.getSettings().height });
   }
   const safe = f => { try { return f(); } catch (e) { return 'error ' + e.message; } };
+  // ---------- saved on this phone as it records (survives a reload) ----------
+  let dbp = null;
+  function db() {
+    if (!dbp) dbp = new Promise((ok, no) => { const r = indexedDB.open('rec-test', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('pieces', { autoIncrement: true }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    return dbp;
+  }
+  const tx = (mode, f) => db().then(d => new Promise((ok, no) => { const t = d.transaction('pieces', mode); const r = f(t.objectStore('pieces')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }));
+  const clearPieces = () => tx('readwrite', s => s.clear()).catch(() => {});
+  const savePiece = b => tx('readwrite', s => s.add(b)).catch(e => ev('save-error', { msg: String(e) }));
+  const loadPieces = () => tx('readonly', s => s.getAll()).catch(() => []);
+  function saveReport(text) { try { localStorage.setItem('recTestReport', text); } catch (e) {} }
+  if (localStorage.getItem('recTestReport')) $('last').classList.remove('hide');
+  $('last').onclick = async () => {
+    const parts = await loadPieces();
+    const type = (localStorage.getItem('recTestType') || 'video/mp4').split(';')[0];
+    showDone(new Blob(parts || [], { type }), localStorage.getItem('recTestReport') || '', localStorage.getItem('recTestType') || type);
+  };
+  function showDone(blob, reportText, mime) {
+    $('report').textContent = reportText;
+    $('play').src = URL.createObjectURL(blob);
+    $('done').style.display = 'block';
+    $('save').onclick = () => {
+      const ext = /mp4/.test(mime) ? 'mp4' : 'webm';
+      const f = new File([blob], 'recorder-test.' + ext, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); }
+    };
+  }
+
   async function listCams() {
     const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
     log.cameras = devs.map(d => d.label);
@@ -147,11 +178,13 @@
   }
   $('rec').onclick = () => recording ? stop() : start();
   function start() {
-    pieces = []; log.events = []; log.ticks = []; seen.fill(0); seenGood.fill(0);
+    pieces = []; log.events = []; log.ticks = []; seen.fill(0); seenGood.fill(0); clearPieces();
     const mimeType = pickType();
     rec = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 10e6, audioBitsPerSecond: 128e3 });
     log.mimeType = rec.mimeType || mimeType;
-    rec.ondataavailable = e => { if (e.data && e.data.size) { pieces.push(e.data); ev('piece', { n: pieces.length, kb: Math.round(e.data.size / 1024) }); } };
+    try { localStorage.setItem('recTestType', log.mimeType); } catch (e) {}
+    rec.ondataavailable = e => { if (e.data && e.data.size) { pieces.push(e.data); savePiece(e.data); ev('piece', { n: pieces.length, kb: Math.round(e.data.size / 1024) });
+      saveReport(JSON.stringify({ unfinished: true, seconds: +((performance.now() - recStart) / 1000).toFixed(1), pieces: pieces.length, mimeType: log.mimeType, camera: log.track && log.track.label, settings: log.track && log.track.settings, tips: log.events.filter(x => x.k === 'tip').map(x => x.t + 's ' + x.text) }, null, 1)); } };
     rec.onstop = finish;
     rec.onerror = e => ev('recorder-error', { msg: String(e.error || e) });
     rec.start(2000);
@@ -183,19 +216,13 @@
       motionPermission: log.motionPermission, motion_samples: gyro.n, inApp, ua: UA,
     };
     const done = () => {
-      $('report').textContent = JSON.stringify({ summary, cameras: log.cameras, capabilities: log.track && log.track.capabilities,
+      const text = JSON.stringify({ summary, cameras: log.cameras, capabilities: log.track && log.track.capabilities,
         events: log.events.filter(e => e.k !== 'piece').slice(0, 200) }, null, 1);
-      $('play').src = URL.createObjectURL(blob);
-      $('done').style.display = 'block';
+      saveReport(text); $('last').classList.remove('hide');
+      showDone(blob, text, log.mimeType);
     };
     if (navigator.getBattery) navigator.getBattery().then(b => { summary.battery += ', end ' + Math.round(b.level * 100) + '%'; done(); });
     else done();
-    $('save').onclick = () => {
-      const ext = /mp4/.test(log.mimeType) ? 'mp4' : 'webm';
-      const f = new File([blob], 'recorder-test.' + ext, { type: blob.type });
-      if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {});
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = f.name; a.click(); }
-    };
   }
   $('copy').onclick = () => navigator.clipboard.writeText($('report').textContent).then(() => $('copy').textContent = 'Copied', () => {});
   $('again').onclick = () => { $('done').style.display = 'none'; };
